@@ -65,7 +65,14 @@ def _relpath(target: Path, start: Path) -> str:
 # ---- generators -------------------------------------------------------------
 def gen_requirements(d: Dossier, here: Path, args: list[str]) -> tuple[str, str]:
     L = d.lang
-    rows = [[r.get("id"), r.get("title"), r.get("value"), r.get("why")] for r in d.requirements]
+    rows = []
+    for r in d.requirements:
+        why = r.get("why") or ""
+        links = [link(d, here, d.root / ref.split("#")[0], Path(ref.split("#")[0]).name)
+                 for ref in r.get("refs") or [] if (d.root / ref.split("#")[0]).exists()]
+        if links:
+            why = f"{why} ({', '.join(links)})" if why else ", ".join(links)
+        rows.append([r.get("id"), r.get("title"), r.get("value"), why])
     head = [label(L, "num"), label(L, "requirement"), label(L, "target"), label(L, "why")]
     return d.rel(d.path("requirements")), table(head, rows, L)
 
@@ -83,6 +90,8 @@ def _contract_rows(items: list[dict], L: str) -> list[list[Any]]:
             value = f"{fmt(value, L)} ± {fmt(tol, L)}"
         if c.get("settings"):
             value = f"{fmt(value, L)} ({fmt(c['settings'], L)})" if value is not None else fmt(c["settings"], L)
+            if tol is not None and "typ" not in c and "value" not in c:
+                value = f"{value} ± {fmt(tol, L)}"
         rows.append([
             f"`{c.get('param')}`", c.get("min"), value, c.get("max"), c.get("unit"),
             c.get("conditions"), label(L, f"origin.{c.get('origin')}"),

@@ -2,6 +2,8 @@ from hwd.check import run_checks
 from hwd.model import Dossier
 from hwd.render import render_text
 
+from conftest import edit
+
 
 def test_render_is_idempotent(dossier, run):
     readme = dossier / "README.md"
@@ -65,3 +67,13 @@ def test_new_records(dossier, run):
     assert run(dossier, "render").exit_code == 0
     errors = [f for f in run_checks(Dossier(dossier), use_kicad=False) if f.severity == "error"]
     assert errors == []
+
+
+def test_requirement_refs_become_links_and_settings_keep_tolerance(dossier):
+    edit(dossier / "architecture/requirements.yaml", "    why: MCU and sensors\n", "    why: MCU and sensors\n    refs: [decisions/0001-ldo-vs-buck.md]\n")
+    edit(dossier / "architecture/architecture.yaml", "      - param: i_out\n        min: 150\n", "      - param: i_out\n        min: 150\n        settings: [150, 300]\n        tolerance: 10\n")
+    d = Dossier(dossier)
+    new, _ = render_text(d, dossier / "x.md", "<!-- hwd:begin requirements -->\n<!-- hwd:end -->\n")
+    assert "MCU and sensors ([0001-ldo-vs-buck.md](decisions/0001-ldo-vs-buck.md))" in new
+    new, _ = render_text(d, dossier / "x.md", "<!-- hwd:begin contracts ldo -->\n<!-- hwd:end -->\n")
+    assert "| `i_out` | 150 | 150, 300 ± 10 |" in new
