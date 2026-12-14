@@ -45,6 +45,28 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "lock_corrupt": ("{path}: sha256 does not match its snapshot (edited by hand?).",
                      "{path}: el sha256 no coincide con su instantánea (¿editado a mano?)."),
     "lock_unavailable": ("Cannot verify the {phase} lock: {why}.", "No se puede verificar el bloqueo de {phase}: {why}."),
+    "upstream_stale": ("The {phase} phase was approved on {date} against an earlier {up} contract: the {up} "
+                       "phase was approved again on {up_on} ({up_by}) with a different contract. Review the "
+                       "{phase} against it and approve it again (`hwd approve {phase_id}`).",
+                       "La fase de {phase} se aprobó el {date} contra un contrato de {up} que ha cambiado: "
+                       "la fase de {up} se volvió a aprobar el {up_on} ({up_by}). Revisa la fase de {phase} "
+                       "contra ese contrato y vuelve a aprobarla (`hwd approve {phase_id}`)."),
+    "upstream_unapproved": ("The {phase} phase was approved on {date}, before the {up} phase was. Review it "
+                            "against the approved {up} and approve it again (`hwd approve {phase_id}`).",
+                            "La fase de {phase} se aprobó el {date}, antes que la fase de {up}. Revísala "
+                            "contra la {up} aprobada y vuelve a aprobarla (`hwd approve {phase_id}`)."),
+    "upstream_withdrawn": ("The {phase} phase was approved against an approval of the {up} phase that no "
+                           "longer exists (its lock was removed).",
+                           "La fase de {phase} se aprobó contra una aprobación de {up} que ya no existe "
+                           "(se ha borrado su bloqueo)."),
+    "upstream_legacy": ("This {phase} lock does not record which {up} contract it was approved against "
+                        "(written by hwd 0.1.0). Approve the {phase} again to record it (`hwd approve {phase_id}`).",
+                        "Este bloqueo de {phase} no dice contra qué contrato de {up} se aprobó (lo escribió "
+                        "hwd 0.1.0). Vuelve a aprobar la fase para que quede registrado (`hwd approve {phase_id}`)."),
+    "approve_downstream": ("The {phase} phase was approved against the previous {up} contract: review it and "
+                           "approve it again (`hwd approve {phase_id}`).",
+                           "La fase de {phase} se aprobó contra el contrato anterior de {up}: revísala y "
+                           "vuelve a aprobarla (`hwd approve {phase_id}`)."),
     # ---- generated content -------------------------------------------------
     "render_stale": ("Generated block '{name}' is out of date: run `hwd render`.",
                      "El bloque generado «{name}» está desactualizado: ejecuta `hwd render`."),
@@ -197,6 +219,7 @@ LABELS: dict[str, tuple[str, str]] = {
     "phase.layout": ("layout", "layout"),
     "phase_state.approved": ("approved", "aprobada"),
     "phase_state.drift": ("changed since approval", "modificada desde la aprobación"),
+    "phase_state.review": ("approved, to review again: the {up} changed", "aprobada, a revisar: cambió la fase de {up}"),
     "phase_state.none": ("not approved", "sin aprobar"),
     "severity.error": ("error", "error"),
     "severity.warning": ("warning", "aviso"),

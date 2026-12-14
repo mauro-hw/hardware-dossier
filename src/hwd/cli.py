@@ -135,8 +135,16 @@ def approve(ctx: click.Context, phase: str, by: str, record: str | None, allow_o
         click.echo(msg(L, "approve_unsupported", phase=phase), err=True)
         sys.exit(2)
     own_lock = d.rel(d.lock_path(phase))
+    # Approving a phase is what clears its own drift and its own "review again" flag, and it must not be
+    # blocked by the flags it raises below it (re-approving the architecture flags the schematic).
+    this_and_below = {d.rel(d.lock_path(p)) for p in lock.PHASES[lock.PHASES.index(phase):]}
     findings = run_checks(d)
-    errors = [f for f in findings if f.severity == "error" and not (f.code == "lock" and f.file == own_lock)]
+    errors = [
+        f for f in findings
+        if f.severity == "error"
+        and not (f.code == "lock" and f.file == own_lock)
+        and not (f.code == "upstream" and f.file in this_and_below)
+    ]
     if errors:
         for f in errors:
             click.echo(f"{f.location()}  [{f.code}] {f.message}", err=True)
@@ -159,17 +167,32 @@ def approve(ctx: click.Context, phase: str, by: str, record: str | None, allow_o
     if not record:
         path = d.path("reviews") / f"{today}-{phase}.md"
         if not path.exists():
-            changes = lock.diff(previous["snapshot"], snap) if previous else []
+            if previous and lock.snapshot_format(previous) != lock.SNAPSHOT_FORMAT:
+                # compare like with like: an old lock against the design in the old format
+                try:
+                    changes = lock.diff(previous["snapshot"], lock.snapshot(d, phase, lock.snapshot_format(previous)))
+                except kicad.KicadError:
+                    changes = []
+            else:
+                changes = lock.diff(previous["snapshot"], snap) if previous else []
             body = "\n".join(f"    {c.strip()}" for c in changes) if changes else f"- {label(L, 'none')}"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(_template(_localized("review.md", L), phase=phase, date=today, by=by,
                                       phase_label=label(L, f"phase.{phase}"), changes=body), encoding="utf-8")
         record = d.rel(path)
     lock_file = lock.write_lock(d, phase, by, record, snap, today)
-    for p, (new, _, old) in render.stale_files(Dossier(d.root)).items():
+    fresh = Dossier(d.root)
+    for p, (new, _, old) in render.stale_files(fresh).items():
         if new != old:
             p.write_text(new, encoding="utf-8")
     click.echo(msg(L, "approved", phase=phase, by=by, lock=d.rel(lock_file), record=record))
+    for below, up in lock.UPSTREAM.items():
+        lk_below = lock.read_lock(fresh, below)
+        if up == phase and lk_below:
+            status = lock.upstream_status(fresh, below, lk_below)
+            if status and status[0] == "stale":
+                click.echo(click.style(msg(L, "approve_downstream", phase=label(L, f"phase.{below}"), phase_id=below,
+                                           up=label(L, f"phase.{phase}")), fg="yellow"))
 
 
 @main.command(name="diff")
@@ -185,8 +208,14 @@ def diff_cmd(ctx: click.Context, phase: str | None) -> None:
                 click.echo(msg(d.lang, "not_approved", phase=ph))
             continue
         click.echo(click.style(f"{ph} ({lk.get('approved_by')}, {lk.get('approved_on')})", bold=True))
+        status = lock.upstream_status(d, ph, lk)
+        if status:
+            kind, info = status
+            click.echo(click.style("  " + msg(d.lang, f"upstream_{kind}", phase=label(d.lang, f"phase.{ph}"), phase_id=ph,
+                                              up=label(d.lang, f"phase.{info['up']}"), date=lk.get("approved_on"),
+                                              up_on=info.get("up_on"), up_by=info.get("up_by")), fg="yellow"))
         try:
-            changes = lock.diff(lk.get("snapshot") or {}, lock.snapshot(d, ph))
+            changes = lock.diff(lk.get("snapshot") or {}, lock.snapshot(d, ph, lock.snapshot_format(lk)))
         except kicad.KicadError as exc:
             click.echo(f"  {exc}")
             continue

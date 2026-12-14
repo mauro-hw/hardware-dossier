@@ -10,7 +10,7 @@ from typing import Any, Iterable
 import jsonschema
 
 from . import dfm, kicad, lock, render
-from .i18n import msg
+from .i18n import label, msg
 from .model import Dossier, MdDoc, YamlDoc
 from .refs import RefIndex
 from .schemas import schema
@@ -452,13 +452,14 @@ class Checker:
             snap = lk.get("snapshot") or {}
             if lk.get("sha256") != lock.digest(snap):
                 self.add("error", "lock", "lock_corrupt", rel, path=rel)
+            self.check_upstream(phase, lk, rel)
             if phase == "schematic":
                 net = self.load_netlist() if self.use_kicad else None
                 if net is None:
                     self.add("warning", "lock", "lock_unavailable", rel, phase=phase,
                              why=self.netlist_error or "kicad disabled")
                     continue
-                current = kicad.schematic_snapshot(net)
+                current = kicad.schematic_snapshot(net, lock.snapshot_format(lk))
             elif phase == "architecture":
                 current = lock.snapshot(d, phase)
             else:
@@ -467,6 +468,17 @@ class Checker:
             if changes:
                 head = msg(self.L, "lock_drift", phase=phase, date=lk.get("approved_on"), by=lk.get("approved_by"))
                 self.add_raw("error", "lock", head + "\n" + "\n".join(changes), rel)
+
+    def check_upstream(self, phase: str, lk: dict, rel: str) -> None:
+        """An approval stands on the approval of the phase above: if that one changed, review again."""
+        status = lock.upstream_status(self.d, phase, lk)
+        if not status:
+            return
+        kind, info = status
+        severity = "error" if kind == "stale" else "warning"
+        self.add(severity, "upstream", f"upstream_{kind}", rel, phase=label(self.L, f"phase.{phase}"),
+                 phase_id=phase, up=label(self.L, f"phase.{info['up']}"), date=lk.get("approved_on"),
+                 up_on=info.get("up_on"), up_by=info.get("up_by"))
 
 
 def run_checks(d: Dossier, use_kicad: bool = True) -> list[Finding]:

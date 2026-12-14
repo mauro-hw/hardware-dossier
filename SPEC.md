@@ -125,22 +125,39 @@ Phases: `architecture → schematic → layout`. A person closes a phase with
 
 1. refuses to run inside an AI agent (`CLAUDECODE`, `AI_AGENT`… set) — this is a guard against
    mistakes, not a security boundary;
-2. refuses if `hwd check` has errors, and for the architecture, if there are open issues
-   (unless `--allow-open-issues`);
-3. writes `reviews/<phase>.lock.yaml` with a *snapshot* of the phase contract, its sha256 and the
-   history of earlier approvals, and a review record if none is given.
+2. refuses if `hwd check` has errors — except the drift of the phase being approved and the
+   "review again" flags on it and on the phases below, which approving is meant to settle — and,
+   for the architecture, if there are open issues (unless `--allow-open-issues`);
+3. writes `reviews/<phase>.lock.yaml` with a *snapshot* of the phase contract, its sha256, the
+   snapshot `format`, the history of earlier approvals and, for a phase that is designed against
+   another one, which approval of it this one stands on (`upstream`: phase, sha256, by, date); and a
+   review record if none is given.
 
 What a snapshot holds ("lock the contract, not the drawing"):
 
 | Phase | Locked | Free |
 |---|---|---|
 | architecture | requirement `title`/`value`; ports, pins, refdes and contract items of board ports; blocks' instances, ports and contract items (min/typ/max/value/unit/tolerance/settings/conditions/items); system contract; connections | names, purpose, derivations, notes, sources, origin, open issues, measurement plan |
-| schematic | per component: value, footprint, MPN, manufacturer, DNP; nets and their pins | symbol positions, wires' geometry, sheets' layout, text |
+| schematic | per component: value, footprint, MPN, manufacturer, DNP; nets and their pins¹ | symbol positions, wires' geometry, sheets' layout, text |
 | layout | not locked in v0.1 | |
 
 `hwd check` recomputes each snapshot and prints a semantic diff
 (`blocks.ldo.contract.i_out.min: 150 → 200`). Re-approving accepts the change and keeps the
 previous approval in `history`.
+
+¹ A net with a label keeps its name. A net without one is identified by its first pin in natural
+order (`net@R1.2`), not by the name KiCad makes up for it (`Net-(R1-Pad2)`, which changes with the
+KiCad version, a pin renamed in the library…). The diff matches unlabelled nets by their shared
+pins and lists what a net gained or lost (`nets.GND: +C9.2 −C2.2`). Locks written by hwd 0.1.0
+(format 1, every net by its KiCad name) are compared in their own format until approved again.
+
+**Phases below depend on phases above.** `schematic` is designed against `architecture` (and
+`layout` against `schematic`). When the phase above is approved again *with a different contract*,
+the approval below no longer stands: `hwd check` reports it as an error, `hwd approve` says so, and
+the `phases` block shows it, until a person reviews the phase below and approves it again.
+Approving the phase above again with the same contract (prose, a new review record) changes nothing
+below, because the contract digest is the same. A phase approved before the one above it, or a lock
+written by hwd 0.1.0 that does not record it, is a warning.
 
 ## 7. Generated blocks
 
@@ -177,7 +194,7 @@ Errors make it exit with 1; `--strict` also fails on warnings; `--no-kicad` skip
 - generated blocks and rules are up to date; the rules load in KiCad;
 - with kicad-cli: options' refs and default population, part cards against the schematic's MPN and
   manufacturer, fitted components without MPN, board ports' refdes, blocks' sheets;
-- approved phases against their locks.
+- approved phases against their locks, and against the current approval of the phase above.
 
 ## 10. Agents
 
