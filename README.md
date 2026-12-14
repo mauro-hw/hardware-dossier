@@ -4,9 +4,10 @@
 
 > **Status: v0.1, early.** This is not a standard (yet). It is my own take on how
 > hardware projects could be documented and organised so they are faster to write
-> down, easier to review, and readable by both people and AI agents — and a small
-> tool, `hwd`, that keeps that documentation honest. Feedback, disagreement and war
-> stories are very welcome — please open an issue.
+> down, easier to review, and readable by both people and AI agents — and `hwd`, a
+> command-line project manager that checks, locks and generates that documentation so
+> it does not depend on discipline. Feedback, disagreement and war stories are very
+> welcome — please open an issue.
 
 ## Quick start
 
@@ -31,6 +32,18 @@ hwd approve architecture --by "Your Name"   # people only: locks the contract
 
 The format is specified in [SPEC.md](SPEC.md); [`examples/usb-ldo`](examples/usb-ldo) is a
 small dossier with every file kind. KiCad checks need `kicad-cli` (KiCad 9 or 10).
+
+### The dossier and `hwd`
+
+The **dossier** is the format: plain files in the repository, next to the KiCad project.
+**`hwd`** is the tool that keeps it. The relationship is the one between `package.json` and
+npm: nobody adopts a format by reading its specification, but because a tool maintains it for
+them. A convention without software is homework, and homework is exactly the documentation
+burden this project wants to remove.
+
+Today `hwd` mostly *checks*: formats, references, phase locks, generated blocks and design rules.
+The next versions are about *writing for you*: part cards from an MPN, an architecture skeleton
+from the schematic, decision records drafted from a review.
 
 ---
 
@@ -125,6 +138,8 @@ my-board/
 1. **Phases with contracts.** Architecture → schematic → layout. Each phase is
    closed by a human review. A lower phase can change anything that does not break
    the contract of the phase above; breaking it means proposing a change upstream.
+   And when the phase above is approved again with a different contract, the phases
+   below go back to review: an approval only stands on the contract it was made against.
 2. **Lock the contract, not the drawing.** Moving symbols around to make a
    schematic readable is free. Changing parts, values or connections in a reviewed
    block is a proposal.
@@ -145,8 +160,8 @@ my-board/
 ## What this is not
 
 - Not a replacement for an EDA tool, for git, or for a PLM system.
-- Not a web application. It is a set of conventions, templates and, later, a small
-  checker.
+- Not a web application. It is a file format and a command-line tool, `hwd`, that
+  runs on your machine, in CI and as a guard for AI agents.
 - Not a standard. Maybe one day, if enough people find it useful.
 
 ## Prior art and neighbours
@@ -174,13 +189,17 @@ I do not want to reinvent what already exists. Some related work:
 ## Roadmap
 
 - **v0.1** (this) — `SPEC.md` and JSON Schemas; `hwd check`, phase locks with
-  semantic diffs for the architecture and the schematic ("R1 value: 0 → 10"),
-  generated Markdown blocks, design rules generated from the fab profile (and
-  verified to load in KiCad), a KiCad adapter, a Claude Code guard, and an example
-  dossier (USB 5 V → 3.3 V LDO).
-- **v0.2** — Datasheet tooling (`hwd part add/refresh`: download, hash, detect a
-  new revision or lifecycle change), releases, layout locks, a CircuitData importer
-  for fab profiles, and experiments with other EDA tools.
+  semantic diffs for the architecture and the schematic ("R1 value: 0 → 10"), phases
+  sent back to review when the one above changes, generated Markdown blocks, design
+  rules generated from the fab profile (and verified to load in KiCad), a KiCad
+  adapter, a Claude Code guard, and an example dossier (USB 5 V → 3.3 V LDO).
+- **v0.2** — Tools that write for you: datasheet tooling (`hwd part add/refresh`:
+  download, hash, detect a new revision or lifecycle change) and an architecture
+  skeleton generated from the schematic's sheets and hierarchical pins. Also releases,
+  layout locks, a CircuitData importer for fab profiles, a guard for shell commands run
+  by agents (today only file edits are checked before they happen), a clear message for
+  KiCad versions older than 9, a KiCad project in the example, and experiments with
+  other EDA tools.
 
 ## Open questions
 
