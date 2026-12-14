@@ -1,0 +1,4 @@
+dossier: "0.1"
+kind: options
+board: $board
+options: []

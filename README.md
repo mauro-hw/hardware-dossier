@@ -2,10 +2,35 @@
 
 **My personal approach to hardware design documentation, from boards to chips.**
 
-> **Status: early draft.** This is not a standard (yet). It is my own take on how
+> **Status: v0.1, early.** This is not a standard (yet). It is my own take on how
 > hardware projects could be documented and organised so they are faster to write
-> down, easier to review, and readable by both people and AI agents. Feedback,
-> disagreement and war stories are very welcome — please open an issue.
+> down, easier to review, and readable by both people and AI agents — and a small
+> tool, `hwd`, that keeps that documentation honest. Feedback, disagreement and war
+> stories are very welcome — please open an issue.
+
+## Quick start
+
+```bash
+uv tool install git+https://github.com/mauro-hw/hardware-dossier   # or: pipx install …
+hwd init my-board --lang en --claude   # skeleton + Claude Code guard
+cd my-board
+hwd render                             # fill the generated blocks and KiCad rules
+hwd check                              # formats, references, locks, KiCad
+hwd approve architecture --by "Your Name"   # people only: locks the contract
+```
+
+| Command | What it does |
+|---|---|
+| `hwd check [--strict] [--no-kicad] [--format json]` | Verifies the dossier (see [SPEC.md](SPEC.md) §9). Exit 1 on errors. |
+| `hwd render [--check]` | Rewrites the generated blocks in Markdown and the `.kicad_dru` from the fab profile. |
+| `hwd approve <phase> --by NAME` | Locks a phase's contract. Refuses inside an AI agent. |
+| `hwd diff [phase]` | Semantic diff of each approved phase since its approval. |
+| `hwd status` | Phases, open issues and counts. |
+| `hwd new decision "Title"` · `hwd new measurement "Title" --id M1` | Records from templates. |
+| `hwd init` · `hwd schema <kind>` · `hwd hook claude` | Skeleton, JSON Schemas, Claude Code guard. |
+
+The format is specified in [SPEC.md](SPEC.md); [`examples/usb-ldo`](examples/usb-ldo) is a
+small dossier with every file kind. KiCad checks need `kicad-cli` (KiCad 9 or 10).
 
 ---
 
@@ -38,13 +63,15 @@ should capture the *why* of the design, not only the *what*.
 
 ## The dossier
 
-This is the layout I am proposing. Nothing here is final.
+This is the layout of v0.1 (details in [SPEC.md](SPEC.md)). Nothing here is final.
 
 ```
 my-board/
+├── dossier.yaml          the project map: board, language, CAD project, path overrides
 ├── README.md             what it is, status, how to build and fabricate it
 ├── AGENTS.md             what an AI agent may and may not touch, per phase
 ├── architecture/
+│   ├── requirements.yaml what the board must do (R1…Rn)
 │   └── architecture.yaml blocks, ports and contracts (voltages, currents, interfaces)
 ├── decisions/            decision records (ADRs for hardware), with evidence
 │   └── 0001-ldo-vs-buck.md
@@ -53,12 +80,12 @@ my-board/
 ├── parts/                manufacturer data for the parts that matter:
 │   └── TPS7A02.yaml      datasheet source + revision, values used + page, errata
 ├── dfm/
-│   ├── fab-profile.yaml  the manufacturer's capabilities, as data
-│   ├── rules.md          the same rules, "translated" for humans
-│   └── generated/        design rules generated for the EDA tool (never edited by hand)
-├── reviews/              review records, one per phase
+│   └── fab-profile.yaml  the manufacturer's capabilities, as data → KiCad rules (generated)
+├── measurements/         bench sessions that close contracts
+├── reviews/              review records and phase locks, one per phase
 ├── releases/             one per fabrication run: what was built, and what changed
-└── cad/                  the EDA project itself (KiCad first)
+├── cad/                  the EDA project itself (KiCad first)
+└── docs/                 free narrative; any Markdown can hold blocks generated from the data
 ```
 
 ### What each part is for
@@ -83,8 +110,11 @@ my-board/
 - **`dfm/`** — The fab's capabilities stored as data, from which the EDA design
   rules are generated. Changing fab, or moving to a more expensive process tier,
   becomes a visible, reviewable change instead of a silent edit in a dialog box.
+- **`measurements/`** — Bench sessions, each one tied to the contracts it closes.
+  A contract without a way to verify it is only a wish.
 - **`reviews/`** — A record for each phase review (architecture, schematic,
-  layout): who reviewed, what was found, what was accepted.
+  layout): who reviewed, what was found, what was accepted; and the lock that
+  `hwd approve` writes, so `hwd check` can tell what changed since.
 - **`releases/`** — In hardware, the version that matters is the one that gets
   fabricated. Each release records what was built, with which rules and options,
   and why it differs from the previous one.
@@ -143,12 +173,14 @@ I do not want to reinvent what already exists. Some related work:
 
 ## Roadmap
 
-- **v0.1** — `SPEC.md` (what a dossier must and should contain, and the format of
-  each file), a copy-paste template, a small example board in KiCad
-  (USB 5 V → 3.3 V LDO → MCU), and a checker that verifies a project against the
-  spec and generates design rules from the fab profile.
-- **v0.2** — Connectivity-level locks with semantic diffs ("C3: 10 µF → 4.7 µF"),
-  an agent guard (e.g. a Claude Code hook), and experiments with other EDA tools.
+- **v0.1** (this) — `SPEC.md` and JSON Schemas; `hwd check`, phase locks with
+  semantic diffs for the architecture and the schematic ("R1 value: 0 → 10"),
+  generated Markdown blocks, design rules generated from the fab profile (and
+  verified to load in KiCad), a KiCad adapter, a Claude Code guard, and an example
+  dossier (USB 5 V → 3.3 V LDO).
+- **v0.2** — Datasheet tooling (`hwd part add/refresh`: download, hash, detect a
+  new revision or lifecycle change), releases, layout locks, a CircuitData importer
+  for fab profiles, and experiments with other EDA tools.
 
 ## Open questions
 

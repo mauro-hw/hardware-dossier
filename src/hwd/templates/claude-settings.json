@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": ["Bash(hwd check:*)", "Bash(hwd render:*)", "Bash(hwd status:*)", "Bash(hwd diff:*)", "Bash(hwd new:*)"],
+    "deny": ["Bash(hwd approve:*)"]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|Bash",
+        "hooks": [{ "type": "command", "command": "hwd hook claude", "timeout": 60 }]
+      }
+    ]
+  }
+}

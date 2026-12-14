@@ -1,0 +1,43 @@
+# Fictional part, for the example only.
+dossier: "0.1"
+kind: part
+part:
+  manufacturer: Example Semiconductors
+  mpn: EX-LDO1
+  description: 3.3 V, 300 mA low-noise LDO (fictional)
+  placement: on_board
+  used_in: [usb-ldo]
+datasheet:
+  title: EX-LDO1 datasheet
+  revision: B
+  revision_date: 2025-03
+  url: https://example.com/ex-ldo1.pdf
+  retrieved: 2026-12-14
+  sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+lifecycle:
+  status: active
+  checked: 2026-12-14
+values:
+  - id: dropout
+    parameter: Dropout voltage
+    typ: 0.12
+    max: 0.2
+    unit: V
+    conditions: I_out = 150 mA
+    page: 4
+    verified: true
+    used_by: [ldo.dropout_margin]
+  - id: noise
+    parameter: Output noise
+    typ: 25
+    unit: µV rms
+    conditions: 10 Hz – 100 kHz
+    page: 5
+    verified: false
+pinout:
+  page: 2
+  verified: true
+  pins:
+    1: {name: IN}
+    2: {name: GND}
+    3: {name: OUT}

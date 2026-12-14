@@ -1,0 +1,17 @@
+dossier: "0.1"
+kind: options
+board: usb-ldo
+options:
+  - id: OPT-01
+    title: Bypass the LDO with a 0 Ω link
+    requirement: R2
+    state: planned
+    parts: []
+    parts_planned: A 0 Ω link from VBUS to +3V3, not fitted, and the LDO fitted.
+    default: LDO fitted, link not fitted
+    alternatives:
+      - Link fitted and LDO removed, to power the board from an external 3.3 V supply
+    why: Lets the board be tested from a lab supply if the LDO is suspected.
+    how_to_switch: Remove the LDO, fit the link, and supply 3.3 V on VBUS.
+    affects: [ldo.v_out]
+    used: []

@@ -1,0 +1,7 @@
+dossier: "0.1"
+kind: requirements
+requirements:
+  - id: R1
+    title: "$req_title"
+    value: "$req_value"
+    why: "$req_why"

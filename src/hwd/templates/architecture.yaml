@@ -1,0 +1,21 @@
+dossier: "0.1"
+kind: architecture
+board: $board
+board_ports: []
+blocks:
+  - id: power
+    name: "$block_name"
+    requirements: [R1]
+    ports:
+      - {id: vin, direction: in}
+      - {id: vout, direction: out}
+    contract:
+      - param: v_out
+        typ: 3.3
+        unit: V
+        origin: proposed
+        derivation: "$derivation"
+system: []
+connections: []
+open_issues: []
+measurements_planned: []
