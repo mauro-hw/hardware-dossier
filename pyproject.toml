@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "hardware-dossier"
-version = "0.1.0"
+version = "0.1.1"
 description = "hwd: checks, phase locks and generated docs for hardware design repositories (KiCad first)"
 readme = "README.md"
 license = "MIT"
