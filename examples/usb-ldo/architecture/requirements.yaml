@@ -1,0 +1,15 @@
+dossier: "0.1"
+kind: requirements
+requirements:
+  - id: R1
+    title: Input
+    value: USB 2.0 VBUS, 4.75–5.25 V
+    why: Powered from any USB port
+  - id: R2
+    title: Output
+    value: 3.3 V ±3 %, up to 150 mA
+    why: MCU and sensors
+  - id: R3
+    title: Noise
+    value: Low enough for a 12-bit ADC referenced to the rail
+    why: The ADC uses VDD as reference

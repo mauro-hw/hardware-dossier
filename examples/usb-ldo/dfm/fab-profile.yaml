@@ -1,0 +1,24 @@
+# Fictional fab, for the example only.
+dossier: "0.1"
+kind: fab-profile
+fab:
+  name: Example Fab
+  process: 2 layers, 1.6 mm, standard
+  url: https://example.com/capabilities
+  retrieved: 2026-12-14
+units: mm
+capabilities:
+  track_width_min: 0.127
+  clearance_min: 0.127
+  hole_min: 0.2
+  via_hole_min: 0.3
+  via_diameter_min: 0.5
+  annular_ring_min: 0.13
+  hole_to_hole_min: 0.5
+  copper_to_hole_min: 0.2
+  copper_to_edge_min: 0.3
+  silk_text_height_min: 0.8
+  silk_text_thickness_min: 0.15
+rules:
+  track_width_min: 0.15
+  clearance_min: 0.15

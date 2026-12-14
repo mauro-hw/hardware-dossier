@@ -1,0 +1,10 @@
+# Example dossier: a USB 5 V → 3.3 V LDO board. The part and the fab are fictional.
+dossier: "0.1"
+project: usb-ldo-example
+title: USB 5 V to 3.3 V LDO (example)
+language: en
+board: usb-ldo
+cad:
+  tool: kicad
+  project: cad/usb-ldo/usb-ldo.kicad_pro
+paths: {}

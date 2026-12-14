@@ -1,0 +1,69 @@
+dossier: "0.1"
+kind: architecture
+board: usb-ldo
+
+board_ports:
+  - id: usb
+    name: USB connector
+    refdes: J1
+    pins: {1: VBUS, 5: GND}
+    source: R1
+    contract:
+      - param: v_in
+        min: 4.75
+        max: 5.25
+        unit: V
+        origin: requirement
+        source: R1
+
+blocks:
+  - id: ldo
+    name: 3.3 V regulator
+    requirements: [R2, R3]
+    ports:
+      - {id: vin, direction: in, from: board_ports.usb.VBUS}
+      - {id: vout, direction: out, net: +3V3}
+    contract:
+      - param: v_out
+        typ: 3.3
+        tolerance: 3%
+        unit: V
+        origin: requirement
+        source: R2
+      - param: i_out
+        min: 150
+        unit: mA
+        origin: requirement
+        source: R2
+      - param: noise
+        max: 50
+        unit: µV rms
+        conditions: 10 Hz – 100 kHz
+        origin: proposed
+        derivation: ½ LSB of a 12-bit ADC at 3.3 V is 403 µV; 50 µV rms keeps the rail noise 18 dB below it.
+        verify: [measurement:M1]
+      - param: dropout_margin
+        min: 0.2
+        unit: V
+        conditions: At 4.75 V in and 150 mA
+        origin: proposed
+        derivation: 4.75 − 3.3 = 1.45 V available; a 200 mV dropout leaves 1.25 V of margin.
+        source: part:EX-LDO1#dropout
+
+system:
+  - param: efficiency
+    min: 60
+    unit: "%"
+    conditions: 150 mA
+    origin: proposed
+    derivation: An LDO at 5 V → 3.3 V cannot exceed 3.3 / 5 = 66 %.
+
+connections:
+  - {from: board_ports.usb, to: ldo.vin, net: VBUS}
+
+open_issues: []
+
+measurements_planned:
+  - id: M1
+    what: Output noise 10 Hz – 100 kHz at 150 mA
+    closes: [ldo.noise]

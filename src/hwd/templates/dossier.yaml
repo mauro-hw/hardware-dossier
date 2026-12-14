@@ -1,0 +1,11 @@
+# Hardware Dossier: project map. See SPEC.md.
+dossier: "0.1"
+project: "$project"
+title: "$title"
+language: $lang
+board: $board
+cad:
+  tool: kicad
+  project: cad/$board/$board.kicad_pro
+# Override any standard path here, e.g. decisions: docs/adr
+paths: {}
