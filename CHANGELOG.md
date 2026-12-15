@@ -14,8 +14,7 @@ anything may still change. Each version says what it was tested on; the full pic
 
 - **[COMPATIBILITY.md](COMPATIBILITY.md)**: what `hwd` has been tested with, in CI and by hand,
   and how well each AI agent is kept in line. It also lists what has not been tested yet.
-- Two issue forms: **Tested in my environment**, to report where `hwd` worked or did not, and
-  **Compatibility request**, for another EDA tool, agent, operating system or Python version.
+- An issue form, **Tested in my environment**, to report where `hwd` worked or did not.
 
 ### Changed
 

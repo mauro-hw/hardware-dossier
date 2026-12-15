@@ -7,10 +7,10 @@ What `hwd` has been tested with, and how. "Tested" means one of two things here:
 
 Anything not listed is *untested*, not necessarily unsupported.
 
-- Used `hwd` somewhere else, or found that something listed here does not work?
-  [Report a tested environment](https://github.com/mauro-hw/hardware-dossier/issues/new?template=tested-environment.yml).
-- Need another EDA tool, AI agent, operating system or Python version?
-  [Request compatibility](https://github.com/mauro-hw/hardware-dossier/issues/new?template=compatibility-request.yml).
+Used `hwd` somewhere not listed here, or found that something listed does not work?
+[Report a tested environment](https://github.com/mauro-hw/hardware-dossier/issues/new?template=tested-environment.yml).
+That is how other environments get in: a report of what works there and what does not, so that
+problems specific to an environment can be found and explained.
 
 ## Requirements
 
