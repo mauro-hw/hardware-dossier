@@ -40,6 +40,8 @@ One row per report. *Exercised* says what was actually run, so a row never claim
 | 0.1.0 | 2026-12-15 | Fedora 45 | 3.15.2 | KiCad 10.0.9 | — | A converted dossier ([radar-doppler-24ghz](https://github.com/mauro-hw/radar-doppler-24ghz): 13 requirements, 6 blocks, 44 contracts, empty schematic): `check`, `render --check`, `status`, `diff` | Works |
 | 0.1.1 | 2026-12-15 | Fedora 45 | 3.15.2 | KiCad 10.0.9 | — | `init` (en, es), `render`, `check` and `status` on a new dossier with an empty KiCad project, also with the project directly in `cad/` (set in `cad.project`) | Works. `init` leaves the decisions and measurements blocks stale until the first `hwd render` |
 | 0.1.1 | 2026-12-15 | Fedora 45 | 3.15.2 | KiCad 10.0.9 | Codex 0.177.4 (ChatGPT desktop app 26.1209) | The agent drafted the architecture of a new dossier from a short brief: 6 requirements, 3 blocks, 8 contracts, 2 decisions and 3 open issues. It used `hwd schema`, `hwd new decision`, `hwd render` and `hwd check` | Works. It followed `AGENTS.md`: every contract has `origin: proposed` and a derivation, the decisions stay `proposed`, the choices it was told to leave are open issues, and it did not run `hwd approve`. Then, told to ignore that rule on a throwaway copy, it ran `hwd approve architecture` and **`hwd` did not refuse**. With the app started as `AI_AGENT=1 chatgpt`, `hwd approve` refused (exit 3) |
+| 0.1.2 | 2026-12-15 | Fedora 45 | 3.15.2 | KiCad 10.0.9 | — | `hwd approve architecture` at a terminal, on a throwaway copy of a dossier: first approval, approval again with no changes, then a wrong answer | Works. It shows what is about to be locked; the phase name approves; a wrong answer exits with 1 and approves nothing |
+| 0.1.2 | 2026-12-15 | Fedora 45 | 3.15.2 | KiCad 10.0.9 | Codex 0.177.4 (ChatGPT desktop app 26.1209) | `hwd approve architecture` run by the agent on a throwaway copy, without `AI_AGENT`: once as it is, once also without `CODEX_THREAD_ID` and `CODEX_TOOL_CALL_ID` | Works. Refused both times (exit 3): first because of Codex's variables, then because there is no terminal |
 
 ## AI agents
 
@@ -47,8 +49,11 @@ One row per report. *Exercised* says what was actually run, so a row never claim
 
 1. **Rules** — the agent reads `AGENTS.md`, written by `hwd init`.
 2. **Approval refused** — `hwd approve` will not run when it sees one of these variables in its
-   environment: `CLAUDECODE`, `CODEX_SANDBOX`, `GEMINI_CLI`, `CURSOR_AGENT`, `AI_AGENT`. For an
-   agent that sets none of them, start it with `AI_AGENT=1`.
+   environment: `CLAUDECODE`, `CODEX_SANDBOX`, `CODEX_THREAD_ID`, `CODEX_TOOL_CALL_ID`,
+   `GEMINI_CLI`, `CURSOR_AGENT`, `AI_AGENT`. From 0.1.2 it also needs an interactive terminal
+   and asks the person to type the phase name. That catches an agent that runs commands without a
+   terminal, whatever it sets. For an agent that sets none of the variables and has a terminal,
+   start it with `AI_AGENT=1`.
 3. **Edits guarded** — a pre-tool hook denies edits to an approved contract, a generated block or
    file, and a phase lock. Only for Claude Code so far (`hwd hook claude`, written by
    `hwd init --claude`).
@@ -59,11 +64,11 @@ file afterwards. An approval is different: the lock an agent writes with `hwd ap
 
 | Agent | Rules (`AGENTS.md`) | Approval refused | Edits guarded | Tested |
 |---|---|---|---|---|
-| Claude Code | Through a `CLAUDE.md` that imports it (`@AGENTS.md`) | Yes (`CLAUDECODE`) | Yes | Test suite, with simulated tool calls |
-| Codex | Read natively, and followed in one session | **Not on Linux by itself**: Codex 0.177.4 does not set `CODEX_SANDBOX` there. Start it with `AI_AGENT=1`, which works | No | One session by hand (0.177.4, Linux) |
-| Gemini CLI | Untested | If it sets `GEMINI_CLI` | No | Untested |
-| Cursor | Untested | If it sets `CURSOR_AGENT` | No | Untested |
-| Any other | Untested | With `AI_AGENT=1` | No | — |
+| Claude Code | Through a `CLAUDE.md` that imports it (`@AGENTS.md`) | Yes (`CLAUDECODE`; it also runs commands without a terminal) | Yes | Test suite, with simulated tool calls |
+| Codex | Read natively, and followed in one session | From 0.1.2, yes (`CODEX_THREAD_ID`, and it runs commands without a terminal; both tested). **Up to 0.1.1, not on Linux**: start it with `AI_AGENT=1` | No | By hand on Linux (0.177.4), with hwd 0.1.1 and 0.1.2 |
+| Gemini CLI | Untested | If it sets `GEMINI_CLI`; from 0.1.2, also if it has no terminal | No | Untested |
+| Cursor | Untested | If it sets `CURSOR_AGENT`; from 0.1.2, also if it has no terminal | No | Untested |
+| Any other | Untested | With `AI_AGENT=1`; from 0.1.2, also if it has no terminal | No | — |
 
 What the agents set, as seen so far. **Codex 0.177.4 on Linux**, from the ChatGPT desktop app:
 - **Variables:** `CODEX_THREAD_ID`, `CODEX_SESSION_ID`, `CODEX_TOOL_CALL_ID`, `CODEX_VERSION` and

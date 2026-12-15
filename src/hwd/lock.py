@@ -26,7 +26,11 @@ UPSTREAM = {"schematic": "architecture", "layout": "schematic"}
 SNAPSHOT_FORMAT = 2
 CONTRACT_KEYS = ("min", "typ", "max", "value", "unit", "tolerance", "settings", "conditions", "items")
 PORT_KEYS = ("direction", "net", "from", "to")
-AGENT_ENV = ("CLAUDECODE", "AI_AGENT", "CURSOR_AGENT", "CODEX_SANDBOX", "GEMINI_CLI")
+# Variables an AI agent sets for the commands it runs. Codex sets CODEX_SANDBOX only in the macOS
+# sandbox; on Linux (0.177, ChatGPT desktop app) it sets CODEX_THREAD_ID and CODEX_TOOL_CALL_ID instead.
+# Not a blanket CODEX_*: people keep CODEX_HOME in their own shell.
+AGENT_ENV = ("CLAUDECODE", "AI_AGENT", "CURSOR_AGENT", "CODEX_SANDBOX", "CODEX_THREAD_ID", "CODEX_TOOL_CALL_ID",
+             "GEMINI_CLI")
 
 
 def running_in_agent() -> bool:

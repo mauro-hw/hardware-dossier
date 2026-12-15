@@ -110,6 +110,17 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "render_clean": ("All generated content is up to date.", "Todo el contenido generado está al día."),
     "agent_refused": ("Approving a phase is for people: run `hwd approve` from your own terminal, outside the AI agent.",
                       "Aprobar una fase es cosa de personas: ejecuta `hwd approve` desde tu terminal, fuera del agente de IA."),
+    "approve_no_terminal": ("`hwd approve` needs a person at an interactive terminal, and there is none here (AI agents run "
+                            "commands without one). Run it yourself in a terminal.",
+                            "`hwd approve` necesita una persona en una terminal interactiva, y aquí no la hay (los agentes "
+                            "de IA ejecutan los comandos sin terminal). Ejecútalo tú en una terminal."),
+    "approve_summary": ("You are about to approve the {phase} phase as {by}.",
+                        "Vas a aprobar la fase {phase} como {by}."),
+    "approve_first": ("This is its first approval.", "Es su primera aprobación."),
+    "approve_changes": ("Changes since the last approval ({date}, {prev}):",
+                        "Cambios desde la última aprobación ({date}, {prev}):"),
+    "approve_confirm": ("Type '{phase}' to approve it", "Escribe «{phase}» para aprobarla"),
+    "approve_cancelled": ("Not approved: the answer did not match.", "No se ha aprobado: la respuesta no coincide."),
     "approve_errors": ("Cannot approve with errors. Fix them first (`hwd check`).",
                        "No se puede aprobar con errores. Corrígelos primero (`hwd check`)."),
     "approve_open_issues": ("Open issues without a decision: {ids}. Close them with a decision or use --allow-open-issues.",

@@ -8,6 +8,8 @@ anything may still change. Each version says what it was tested on; the full pic
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-15
+
 ### Added
 
 - **[COMPATIBILITY.md](COMPATIBILITY.md)**: what `hwd` has been tested with, in CI and by hand,
@@ -17,6 +19,12 @@ anything may still change. Each version says what it was tested on; the full pic
 
 ### Changed
 
+- **`hwd approve` asks you to confirm, at a terminal.** It shows what you are about to lock (the
+  changes since the last approval, or that it is the first one) and asks you to type the phase name.
+  It refuses to run without an interactive terminal: AI agents run commands without one, so this
+  stops them whatever variables they set.
+- **Codex is recognised on Linux.** There it does not set `CODEX_SANDBOX`, so `hwd approve` ran
+  inside it. `hwd` now also looks for `CODEX_THREAD_ID` and `CODEX_TOOL_CALL_ID`.
 - CI also runs on Python 3.11, 3.14 and 3.15, and with KiCad 9 next to KiCad 10.
 
 ### Fixed
@@ -25,6 +33,21 @@ anything may still change. Each version says what it was tested on; the full pic
   rules, `hwd` runs them on a small test board. That board was saved by KiCad 10, so KiCad 9 could
   not open it, and `hwd check` only showed a warning. The board is now in KiCad 9 format, which
   KiCad 10 also reads.
+
+### Upgrading from 0.1.1
+
+- A script that ran `hwd approve` without a terminal (piping the answer in, for example) is now
+  refused. Approving is meant to be done by a person, at a terminal.
+- Generated `.kicad_dru` files carry the `hwd` version in their header, so `hwd check` reports
+  them as out of date until you run `hwd render` once.
+
+### Tested
+
+- CI: Python 3.10 to 3.15 on Ubuntu without KiCad; KiCad 9.0.9 and 10.0.9 in the `kicad/kicad`
+  images.
+- By hand: Fedora 45, Python 3.15.2. `hwd approve` at a terminal (the confirmation, and a wrong
+  answer), and inside Codex 0.177.4, where it was refused both because of Codex's variables and,
+  without them, because there is no terminal. Details in [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## [0.1.1] - 2026-12-15
 
