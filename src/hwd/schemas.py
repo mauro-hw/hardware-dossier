@@ -331,6 +331,18 @@ LOCK = _obj(
         "record": {"type": ["string", "null"]},
         "sha256": {"type": "string", "pattern": r"^[0-9a-f]{64}$"},
         "tool": TEXT,
+        "format": {"type": "integer", "minimum": 1},
+        "upstream": {
+            "type": ["object", "null"],
+            "properties": {
+                "phase": {"enum": ["architecture", "schematic"]},
+                "sha256": {"type": ["string", "null"], "pattern": r"^[0-9a-f]{64}$"},
+                "approved_by": {"type": ["string", "null"]},
+                "approved_on": {"type": ["string", "null"]},
+            },
+            "required": ["phase", "sha256"],
+            "additionalProperties": False,
+        },
         "snapshot": {"type": "object"},
         "history": {"type": "array"},
     },

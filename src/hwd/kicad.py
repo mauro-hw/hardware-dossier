@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -71,14 +72,44 @@ def read_schematic(schematic: Path) -> dict:
     return parse_netlist(export_netlist(schematic))
 
 
-def schematic_snapshot(netlist: dict) -> dict:
-    """What a schematic approval locks: parts, values, MPN, population and connectivity. Not the drawing."""
+# Names KiCad gives to nets without a label: "Net-(R1-Pad2)", "Net-(U1-VIN)", "unconnected-(U1-Pad5)",
+# optionally after a sheet path. They depend on KiCad's naming heuristics (pin names, pin types, version).
+AUTO_NET = re.compile(r"(?:^|/)(?:Net|unconnected)-\(")
+UNNAMED_PREFIX = "net@"
+
+
+def natural_key(text: str) -> list:
+    """Sort key that puts R2 before R10 and U1.2 before U1.10."""
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", text)]
+
+
+def is_auto_net(name: str) -> bool:
+    return bool(AUTO_NET.search(name or ""))
+
+
+def schematic_snapshot(netlist: dict, fmt: int = 2) -> dict:
+    """What a schematic approval locks: parts, values, MPN, population and connectivity. Not the drawing.
+
+    Format 2 (default) identifies a net without a label by its first pin in natural order
+    (`net@R1.2`) instead of by the name KiCad made up for it, so the lock does not move when KiCad
+    renames it (another KiCad version, a pin renamed in the library…), and adding a pin to the net
+    shows as one changed net, not as a net removed and another added.
+    Format 1 (hwd 0.1.0) keyed every net by its KiCad name; it is kept to read old locks.
+    """
     comps = {
         ref: {k: c[k] for k in ("value", "footprint", "mpn", "manufacturer", "dnp")}
         for ref, c in sorted(netlist["components"].items())
     }
-    nets = {name: nodes for name, nodes in sorted(netlist["nets"].items()) if len(nodes) > 0}
-    return {"components": comps, "nets": nets}
+    if fmt < 2:
+        nets = {name: nodes for name, nodes in sorted(netlist["nets"].items()) if len(nodes) > 0}
+        return {"components": comps, "nets": nets}
+    nets: dict[str, list[str]] = {}
+    for name, nodes in netlist["nets"].items():
+        if not nodes:
+            continue
+        nodes = sorted(nodes, key=natural_key)
+        nets[f"{UNNAMED_PREFIX}{nodes[0]}" if is_auto_net(name) else name] = nodes
+    return {"components": comps, "nets": dict(sorted(nets.items(), key=lambda kv: natural_key(kv[0])))}
 
 
 def verify_rules(dru_text: str) -> bool:

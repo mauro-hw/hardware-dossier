@@ -258,7 +258,12 @@ def gen_phases(d: Dossier, here: Path, args: list[str]) -> tuple[str, str]:
             continue
         record = lk.get("record")
         when = link(d, here, d.root / record, lk.get("approved_on")) if record and (d.root / record).exists() else lk.get("approved_on")
-        rows.append([label(L, f"phase.{phase}"), label(L, "phase_state.approved"), lk.get("approved_by"), when])
+        status = lock.upstream_status(d, phase, lk)
+        if status and status[0] == "stale":
+            state = label(L, "phase_state.review", up=label(L, f"phase.{status[1]['up']}"))
+        else:
+            state = label(L, "phase_state.approved")
+        rows.append([label(L, f"phase.{phase}"), state, lk.get("approved_by"), when])
     head = [label(L, h) for h in ("phase", "status", "approved_by", "date")]
     return d.rel(d.path("reviews")) + "/", table(head, rows, L)
 
