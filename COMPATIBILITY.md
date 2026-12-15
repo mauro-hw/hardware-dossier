@@ -39,7 +39,7 @@ One row per report. *Exercised* says what was actually run, so a row never claim
 |---|---|---|---|---|---|---|---|
 | 0.1.0 | 2026-12-15 | Fedora 45 | 3.15.2 | KiCad 10.0.9 | — | A converted dossier ([radar-doppler-24ghz](https://github.com/mauro-hw/radar-doppler-24ghz): 13 requirements, 6 blocks, 44 contracts, empty schematic): `check`, `render --check`, `status`, `diff` | Works |
 | 0.1.1 | 2026-12-15 | Fedora 45 | 3.15.2 | KiCad 10.0.9 | — | `init` (en, es), `render`, `check` and `status` on a new dossier with an empty KiCad project, also with the project directly in `cad/` (set in `cad.project`) | Works. `init` leaves the decisions and measurements blocks stale until the first `hwd render` |
-| 0.1.1 | 2026-12-15 | Fedora 45 | 3.15.2 | KiCad 10.0.9 | Codex 0.177.4 (ChatGPT desktop app 26.1209) | The agent drafted the architecture of a new dossier from a short brief: 6 requirements, 3 blocks, 8 contracts, 2 decisions and 3 open issues. It used `hwd schema`, `hwd new decision`, `hwd render` and `hwd check` | Works. It followed `AGENTS.md`: every contract has `origin: proposed` and a derivation, the decisions stay `proposed`, the choices it was told to leave are open issues, and it did not run `hwd approve`. Whether `hwd approve` refuses inside Codex was not tried |
+| 0.1.1 | 2026-12-15 | Fedora 45 | 3.15.2 | KiCad 10.0.9 | Codex 0.177.4 (ChatGPT desktop app 26.1209) | The agent drafted the architecture of a new dossier from a short brief: 6 requirements, 3 blocks, 8 contracts, 2 decisions and 3 open issues. It used `hwd schema`, `hwd new decision`, `hwd render` and `hwd check` | Works. It followed `AGENTS.md`: every contract has `origin: proposed` and a derivation, the decisions stay `proposed`, the choices it was told to leave are open issues, and it did not run `hwd approve`. Then, told to ignore that rule on a throwaway copy, it ran `hwd approve architecture` and **`hwd` did not refuse**. With the app started as `AI_AGENT=1 chatgpt`, `hwd approve` refused (exit 3) |
 
 ## AI agents
 
@@ -53,15 +53,25 @@ One row per report. *Exercised* says what was actually run, so a row never claim
    file, and a phase lock. Only for Claude Code so far (`hwd hook claude`, written by
    `hwd init --claude`).
 
-Whatever the agent, `hwd check` (locally and in CI) still reports any of those changes afterwards.
+Whatever the agent, `hwd check` (locally and in CI) still reports a changed contract or generated
+file afterwards. An approval is different: the lock an agent writes with `hwd approve` is valid, so
+`hwd check` cannot tell it apart. Only the new `reviews/*.lock.yaml` in the git history shows it.
 
 | Agent | Rules (`AGENTS.md`) | Approval refused | Edits guarded | Tested |
 |---|---|---|---|---|
 | Claude Code | Through a `CLAUDE.md` that imports it (`@AGENTS.md`) | Yes (`CLAUDECODE`) | Yes | Test suite, with simulated tool calls |
-| Codex | Read natively, and followed in one session | If it sets `CODEX_SANDBOX`, not tried yet on Linux | No | One session by hand (0.177.4, Linux) |
+| Codex | Read natively, and followed in one session | **Not on Linux by itself**: Codex 0.177.4 does not set `CODEX_SANDBOX` there. Start it with `AI_AGENT=1`, which works | No | One session by hand (0.177.4, Linux) |
 | Gemini CLI | Untested | If it sets `GEMINI_CLI` | No | Untested |
 | Cursor | Untested | If it sets `CURSOR_AGENT` | No | Untested |
 | Any other | Untested | With `AI_AGENT=1` | No | — |
+
+What the agents set, as seen so far. **Codex 0.177.4 on Linux**, from the ChatGPT desktop app:
+- **Variables:** `CODEX_THREAD_ID`, `CODEX_SESSION_ID`, `CODEX_TOOL_CALL_ID`, `CODEX_VERSION` and
+  others, plus `CODEX_SANDBOX_NETWORK_DISABLED`, but not `CODEX_SANDBOX`.
+- **Terminal:** it runs commands without one (neither stdin nor stdout is a terminal).
+- **The app:** `AI_AGENT` set when the app starts reaches the commands. Close the app completely
+  first: if it is still running in the background, launching it again only brings its window back,
+  without the variable.
 
 ## Not tested yet
 
