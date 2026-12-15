@@ -45,7 +45,9 @@ anything may still change. Each version says what it was tested on; the full pic
 
 - CI: Python 3.10 to 3.15 on Ubuntu without KiCad; KiCad 9.0.9 and 10.0.9 in the `kicad/kicad`
   images.
-- By hand: see [COMPATIBILITY.md](COMPATIBILITY.md).
+- By hand: Fedora 45, Python 3.15.2. `hwd approve` at a terminal (the confirmation, and a wrong
+  answer), and inside Codex 0.177.4, where it was refused both because of Codex's variables and,
+  without them, because there is no terminal. Details in [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## [0.1.1] - 2026-12-15
 
