@@ -1,0 +1,54 @@
+# Changelog
+
+What changes for the people who **use** `hwd` and the dossier format, version by version — not
+what changed in the code. The format follows [Keep a Changelog](https://keepachangelog.com/);
+versions follow [Semantic Versioning](https://semver.org/), so while the version starts with 0,
+anything may still change.
+
+## [0.1.1] - 2026-12-15
+
+### Changed
+
+- **Approving the architecture again with a different contract sends the schematic back to
+  review.** `hwd check` shows it as an error until someone reviews the schematic and approves it
+  again; `hwd approve`, `hwd diff` and the phases table say so too. Approving the architecture
+  again with the *same* contract (only the prose or the review record changed) does not affect
+  the schematic.
+- **Nets without a label no longer depend on the name KiCad gives them.** They are identified by
+  their first pin (`net@R1.2`) instead of `Net-(R1-Pad2)`, so upgrading KiCad or renaming a pin in
+  a library no longer looks like a change to an approved schematic.
+- **Net changes are shorter to read.** A diff lists only the pins a net gained or lost
+  (`nets.GND: +C9.2 −C2.2`) instead of printing the whole list twice.
+
+### Upgrading from 0.1.0
+
+- Existing locks keep working and nothing shows up as changed.
+- `hwd check` warns that a schematic lock does not record which architecture it was approved
+  against. Approve the schematic again (`hwd approve schematic --by <name>`) to record it.
+- Generated `.kicad_dru` files carry the `hwd` version in their header, so `hwd check` reports
+  them as out of date until you run `hwd render` once.
+
+## [0.1.0] - 2026-12-14
+
+The first version: from a specification idea to a tool.
+
+### Added
+
+- `SPEC.md` and JSON Schemas for every file of a dossier (`hwd schema <kind>`).
+- `hwd check`: file formats (with file and line), ids, references between files, requirement
+  coverage, contract values (min ≤ typ ≤ max), parts' lifecycle, generated content, design rules
+  and the KiCad project.
+- **Phase locks.** `hwd approve architecture|schematic --by <name>` freezes the contract of a
+  phase — not the drawing — and `hwd check` / `hwd diff` show what changed since, in plain terms
+  (`blocks.ldo.contract.i_out.min: 150 → 200`). It refuses to run inside an AI agent.
+- **Generated blocks** inside hand-written Markdown (`hwd render`): requirements, contracts,
+  options, parts, decisions, measurements, open issues, phases and design rules.
+- **Design rules for KiCad** generated from the fab profile, and checked to really load in KiCad
+  (KiCad silently ignores a rules file with a syntax error).
+- **KiCad checks** (KiCad 9 or 10): options against what is fitted, MPN and manufacturer against
+  the part cards, board ports and sheets.
+- **A guard for Claude Code** that stops an agent from changing an approved contract, a generated
+  file or a lock.
+- `hwd init`, `hwd new decision|measurement` and `hwd status`, with templates in English and
+  Spanish.
+- An example dossier: `examples/usb-ldo` (USB 5 V → 3.3 V LDO).
