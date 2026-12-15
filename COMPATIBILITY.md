@@ -47,8 +47,11 @@ One row per report. *Exercised* says what was actually run, so a row never claim
 
 1. **Rules** — the agent reads `AGENTS.md`, written by `hwd init`.
 2. **Approval refused** — `hwd approve` will not run when it sees one of these variables in its
-   environment: `CLAUDECODE`, `CODEX_SANDBOX`, `GEMINI_CLI`, `CURSOR_AGENT`, `AI_AGENT`. For an
-   agent that sets none of them, start it with `AI_AGENT=1`.
+   environment: `CLAUDECODE`, `CODEX_SANDBOX`, `CODEX_THREAD_ID`, `CODEX_TOOL_CALL_ID`,
+   `GEMINI_CLI`, `CURSOR_AGENT`, `AI_AGENT`. From 0.1.2 it also needs an interactive terminal
+   and asks the person to type the phase name. That catches an agent that runs commands without a
+   terminal, whatever it sets. For an agent that sets none of the variables and has a terminal,
+   start it with `AI_AGENT=1`.
 3. **Edits guarded** — a pre-tool hook denies edits to an approved contract, a generated block or
    file, and a phase lock. Only for Claude Code so far (`hwd hook claude`, written by
    `hwd init --claude`).
@@ -59,11 +62,11 @@ file afterwards. An approval is different: the lock an agent writes with `hwd ap
 
 | Agent | Rules (`AGENTS.md`) | Approval refused | Edits guarded | Tested |
 |---|---|---|---|---|
-| Claude Code | Through a `CLAUDE.md` that imports it (`@AGENTS.md`) | Yes (`CLAUDECODE`) | Yes | Test suite, with simulated tool calls |
-| Codex | Read natively, and followed in one session | **Not on Linux by itself**: Codex 0.177.4 does not set `CODEX_SANDBOX` there. Start it with `AI_AGENT=1`, which works | No | One session by hand (0.177.4, Linux) |
-| Gemini CLI | Untested | If it sets `GEMINI_CLI` | No | Untested |
-| Cursor | Untested | If it sets `CURSOR_AGENT` | No | Untested |
-| Any other | Untested | With `AI_AGENT=1` | No | — |
+| Claude Code | Through a `CLAUDE.md` that imports it (`@AGENTS.md`) | Yes (`CLAUDECODE`; it also runs commands without a terminal) | Yes | Test suite, with simulated tool calls |
+| Codex | Read natively, and followed in one session | From 0.1.2, yes (`CODEX_THREAD_ID`, and it runs commands without a terminal). **Up to 0.1.1, not on Linux**: start it with `AI_AGENT=1` | No | One session by hand (0.177.4, Linux, hwd 0.1.1) |
+| Gemini CLI | Untested | If it sets `GEMINI_CLI`; from 0.1.2, also if it has no terminal | No | Untested |
+| Cursor | Untested | If it sets `CURSOR_AGENT`; from 0.1.2, also if it has no terminal | No | Untested |
+| Any other | Untested | With `AI_AGENT=1`; from 0.1.2, also if it has no terminal | No | — |
 
 What the agents set, as seen so far. **Codex 0.177.4 on Linux**, from the ChatGPT desktop app:
 - **Variables:** `CODEX_THREAD_ID`, `CODEX_SESSION_ID`, `CODEX_TOOL_CALL_ID`, `CODEX_VERSION` and

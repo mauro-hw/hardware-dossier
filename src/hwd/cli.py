@@ -118,6 +118,31 @@ def render_cmd(ctx: click.Context, only_check: bool) -> None:
 
 
 # ---- approve / diff / status ----------------------------------------------------
+def _interactive() -> bool:
+    """A person at a terminal: stdin and stdout are both terminals. AI agents run commands without one."""
+    try:
+        return sys.stdin.isatty() and sys.stdout.isatty()
+    except (AttributeError, ValueError):
+        return False
+
+
+def _confirm(L: str, phase: str, by: str, previous: dict | None, changes: list[str], shown: int = 30) -> bool:
+    """Show what is about to be approved and ask the person to type the phase name."""
+    click.echo(msg(L, "approve_summary", phase=phase, by=by))
+    if not previous:
+        click.echo(msg(L, "approve_first"))
+    elif not changes:
+        click.echo(msg(L, "no_changes"))
+    else:
+        click.echo(msg(L, "approve_changes", date=previous.get("approved_on"), prev=previous.get("approved_by")))
+        for c in changes[:shown]:
+            click.echo(f"  {c.strip()}")
+        if len(changes) > shown:
+            click.echo(f"  … (+{len(changes) - shown})")
+    answer = click.prompt(msg(L, "approve_confirm", phase=phase), default="", show_default=False)
+    return answer.strip() == phase
+
+
 @main.command()
 @click.argument("phase", type=click.Choice(lock.PHASES))
 @click.option("--by", required=True, help="Name of the person approving.")
@@ -130,6 +155,9 @@ def approve(ctx: click.Context, phase: str, by: str, record: str | None, allow_o
     L = d.lang
     if lock.running_in_agent():
         click.echo(msg(L, "agent_refused"), err=True)
+        sys.exit(3)
+    if not _interactive():
+        click.echo(msg(L, "approve_no_terminal"), err=True)
         sys.exit(3)
     if phase not in lock.LOCKABLE:
         click.echo(msg(L, "approve_unsupported", phase=phase), err=True)
@@ -164,17 +192,20 @@ def approve(ctx: click.Context, phase: str, by: str, record: str | None, allow_o
         sys.exit(2)
     today = lock.today()
     previous = lock.read_lock(d, phase)
+    if previous and lock.snapshot_format(previous) != lock.SNAPSHOT_FORMAT:
+        # compare like with like: an old lock against the design in the old format
+        try:
+            changes = lock.diff(previous["snapshot"], lock.snapshot(d, phase, lock.snapshot_format(previous)))
+        except kicad.KicadError:
+            changes = []
+    else:
+        changes = lock.diff(previous["snapshot"], snap) if previous else []
+    if not _confirm(L, phase, by, previous, changes):
+        click.echo(msg(L, "approve_cancelled"), err=True)
+        sys.exit(1)
     if not record:
         path = d.path("reviews") / f"{today}-{phase}.md"
         if not path.exists():
-            if previous and lock.snapshot_format(previous) != lock.SNAPSHOT_FORMAT:
-                # compare like with like: an old lock against the design in the old format
-                try:
-                    changes = lock.diff(previous["snapshot"], lock.snapshot(d, phase, lock.snapshot_format(previous)))
-                except kicad.KicadError:
-                    changes = []
-            else:
-                changes = lock.diff(previous["snapshot"], snap) if previous else []
             body = "\n".join(f"    {c.strip()}" for c in changes) if changes else f"- {label(L, 'none')}"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(_template(_localized("review.md", L), phase=phase, date=today, by=by,

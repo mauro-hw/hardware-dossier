@@ -24,7 +24,7 @@ hwd approve architecture --by "Your Name"   # people only: locks the contract
 |---|---|
 | `hwd check [--strict] [--no-kicad] [--format json]` | Verifies the dossier (see [SPEC.md](SPEC.md) §9). Exit 1 on errors. |
 | `hwd render [--check]` | Rewrites the generated blocks in Markdown and the `.kicad_dru` from the fab profile. |
-| `hwd approve <phase> --by NAME` | Locks a phase's contract. Refuses inside an AI agent. |
+| `hwd approve <phase> --by NAME` | Locks a phase's contract, after you confirm it at a terminal. Refuses inside an AI agent. |
 | `hwd diff [phase]` | Semantic diff of each approved phase since its approval. |
 | `hwd status` | Phases, open issues and counts. |
 | `hwd new decision "Title"` · `hwd new measurement "Title" --id M1` | Records from templates. |

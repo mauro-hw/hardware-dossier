@@ -46,6 +46,44 @@ def test_agents_cannot_approve(dossier, run):
     assert not (dossier / "reviews/architecture.lock.yaml").exists()
 
 
+def test_codex_on_linux_is_detected(dossier, run):
+    # Codex sets CODEX_SANDBOX only in the macOS sandbox; on Linux, these (seen with 0.177).
+    for var in ("CODEX_THREAD_ID", "CODEX_TOOL_CALL_ID"):
+        res = run(dossier, "approve", "architecture", "--by", "Codex", env={var: "0193f2a1"})
+        assert res.exit_code == 3, var
+    assert not (dossier / "reviews/architecture.lock.yaml").exists()
+
+
+def test_approve_needs_a_terminal(dossier, run):
+    # AI agents run commands without a terminal, whatever variables they set
+    res = run(dossier, "approve", "architecture", "--by", "Mau", terminal=False)
+    assert res.exit_code == 3
+    assert "interactive terminal" in res.output
+    assert not list((dossier / "reviews").glob("*.lock.yaml"))
+    assert not list((dossier / "reviews").glob("*-architecture.md"))
+
+
+def test_approve_asks_to_type_the_phase_name(dossier, run):
+    res = run(dossier, "approve", "architecture", "--by", "Mau", answer="yes")
+    assert res.exit_code == 1
+    assert "You are about to approve the architecture phase as Mau." in res.output
+    assert "This is its first approval." in res.output
+    assert not (dossier / "reviews/architecture.lock.yaml").exists()
+    res = run(dossier, "approve", "architecture", "--by", "Mau")
+    assert res.exit_code == 0, res.output
+    assert (dossier / "reviews/architecture.lock.yaml").exists()
+
+
+def test_approve_shows_the_changes_it_is_about_to_lock(dossier, run):
+    assert run(dossier, "approve", "architecture", "--by", "Mau").exit_code == 0
+    edit(dossier / "architecture/architecture.yaml", "        max: 50\n", "        max: 80\n")
+    assert run(dossier, "render").exit_code == 0
+    res = run(dossier, "approve", "architecture", "--by", "Ana", answer="no")
+    assert res.exit_code == 1
+    assert "Changes since the last approval" in res.output
+    assert "blocks.ldo.contract.noise.max: 50 → 80" in res.output
+
+
 def test_open_issues_block_approval(dossier, run):
     edit(dossier / "architecture/architecture.yaml", "open_issues: []",
          "open_issues:\n  - id: ISSUE-01\n    title: Thermal margin\n    decision: null")

@@ -123,8 +123,10 @@ Markdown files with YAML front matter:
 Phases: `architecture → schematic → layout`. A person closes a phase with
 `hwd approve <phase> --by <name>`, which:
 
-1. refuses to run inside an AI agent (`CLAUDECODE`, `AI_AGENT`… set) — this is a guard against
-   mistakes, not a security boundary;
+1. refuses to run inside an AI agent (`CLAUDECODE`, `CODEX_THREAD_ID`, `AI_AGENT`… set) or without
+   an interactive terminal (stdin and stdout), and, before writing anything, shows what is about to
+   be locked and asks the person to type the phase name — a guard against mistakes, not a security
+   boundary;
 2. refuses if `hwd check` has errors — except the drift of the phase being approved and the
    "review again" flags on it and on the phases below, which approving is meant to settle — and,
    for the architecture, if there are open issues (unless `--allow-open-issues`);
