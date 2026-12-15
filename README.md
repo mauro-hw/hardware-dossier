@@ -31,7 +31,8 @@ hwd approve architecture --by "Your Name"   # people only: locks the contract
 | `hwd init` · `hwd schema <kind>` · `hwd hook claude` | Skeleton, JSON Schemas, Claude Code guard. |
 
 The format is specified in [SPEC.md](SPEC.md); [`examples/usb-ldo`](examples/usb-ldo) is a
-small dossier with every file kind. KiCad checks need `kicad-cli` (KiCad 9 or 10).
+small dossier with every file kind. KiCad checks need `kicad-cli` (KiCad 9 or 10). What has been
+tested, with which tools and agents, is in [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ### The dossier and `hwd`
 

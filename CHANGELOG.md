@@ -3,7 +3,28 @@
 What changes for the people who **use** `hwd` and the dossier format, version by version — not
 what changed in the code. The format follows [Keep a Changelog](https://keepachangelog.com/);
 versions follow [Semantic Versioning](https://semver.org/), so while the version starts with 0,
-anything may still change.
+anything may still change. Each version says what it was tested on; the full picture is in
+[COMPATIBILITY.md](COMPATIBILITY.md).
+
+## [Unreleased]
+
+### Added
+
+- **[COMPATIBILITY.md](COMPATIBILITY.md)**: what `hwd` has been tested with, in CI and by hand,
+  and how well each AI agent is kept in line. It also lists what has not been tested yet.
+- Two issue forms: **Tested in my environment**, to report where `hwd` worked or did not, and
+  **Compatibility request**, for another EDA tool, agent, operating system or Python version.
+
+### Changed
+
+- CI also runs on Python 3.11, 3.14 and 3.15, and with KiCad 9 next to KiCad 10.
+
+### Fixed
+
+- **Design rules are verified with KiCad 9 too.** To check that KiCad really loads the generated
+  rules, `hwd` runs them on a small test board. That board was saved by KiCad 10, so KiCad 9 could
+  not open it, and `hwd check` only showed a warning. The board is now in KiCad 9 format, which
+  KiCad 10 also reads.
 
 ## [0.1.1] - 2026-12-15
 
@@ -27,6 +48,12 @@ anything may still change.
   against. Approve the schematic again (`hwd approve schematic --by <name>`) to record it.
 - Generated `.kicad_dru` files carry the `hwd` version in their header, so `hwd check` reports
   them as out of date until you run `hwd render` once.
+
+### Tested
+
+- CI: Python 3.10, 3.12 and 3.13 on Ubuntu without KiCad; KiCad 10.0 in the `kicad/kicad` image.
+- By hand: Fedora 45, Python 3.15.2, KiCad 10.0.9. `init`, `render`, `check` and `status` on a new
+  dossier with an empty KiCad project. Details in [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## [0.1.0] - 2026-12-14
 
