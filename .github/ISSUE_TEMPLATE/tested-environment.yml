@@ -1,0 +1,90 @@
+name: Tested in my environment
+description: Tell us where hwd worked, or did not, so COMPATIBILITY.md can list it.
+title: "[tested] hwd <version> · <OS> · <EDA> · <agent>"
+labels: ["tested-environment"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One report per combination. Copy the versions from the commands given, so the report can go
+        into [COMPATIBILITY.md](https://github.com/mauro-hw/hardware-dossier/blob/main/COMPATIBILITY.md)
+        as it is. A report that something does **not** work is just as useful.
+  - type: input
+    id: hwd
+    attributes:
+      label: hwd version
+      description: "`hwd --version`"
+      placeholder: "0.1.1"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "Fedora 45 · Ubuntu 24.04 · macOS 15 · Windows 11"
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python
+      description: The Python that runs `hwd` (`python3 --version`, or the one in your uv/pipx environment).
+      placeholder: "3.12.8"
+    validations:
+      required: true
+  - type: input
+    id: eda
+    attributes:
+      label: EDA tool and version
+      description: "For KiCad: `kicad-cli version`. Write `none` if you ran `hwd check --no-kicad`."
+      placeholder: "KiCad 10.0.9"
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: AI agent and version
+      description: The agent that worked on the dossier, if any.
+      placeholder: "none · Claude Code <version> · Codex 0.177.4"
+  - type: checkboxes
+    id: exercised
+    attributes:
+      label: What you ran
+      description: Tick only what you actually tried.
+      options:
+        - label: "`hwd init` on a new dossier"
+        - label: "`hwd check` and `hwd render`"
+        - label: "`hwd approve architecture`, then changes reported by `hwd check` / `hwd diff`"
+        - label: "`hwd approve schematic` on a schematic with components"
+        - label: "KiCad checks on a schematic with components (options, MPN, ports, sheets)"
+        - label: "Design rules generated from a fab profile (`dfm/fab-profile.yaml`)"
+        - label: "`hwd check` in CI"
+  - type: checkboxes
+    id: agent_guard
+    attributes:
+      label: With an AI agent
+      description: Only if an agent was involved. Tick what you saw happen.
+      options:
+        - label: The agent followed `AGENTS.md`
+        - label: "`hwd approve` refused to run inside the agent"
+        - label: Edits to an approved contract or a generated block were blocked before they happened
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Works
+        - Works, with problems (described below)
+        - Does not work
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Problems, workarounds, error messages. Paste output as text, not screenshots.
+  - type: input
+    id: dossier
+    attributes:
+      label: Dossier
+      description: Link to the repository, if it is public.

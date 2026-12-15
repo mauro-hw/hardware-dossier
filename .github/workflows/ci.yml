@@ -1,5 +1,7 @@
 name: CI
 
+# What this workflow tests is listed in COMPATIBILITY.md ("Automated"): keep both in step.
+
 on:
   push:
   pull_request:
@@ -8,23 +10,30 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        python: ["3.10", "3.12", "3.13"]
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+          allow-prereleases: true
       - run: pip install -e '.[test]'
       - run: pytest -q
       - name: Example dossier is clean
-        run: hwd -C examples/usb-ldo check --no-kicad
+        run: hwd -C examples/usb-ldo check --strict --no-kicad
 
   kicad:
     # Same tests with kicad-cli available: netlist export and rules loading.
+    name: kicad (${{ matrix.kicad }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        kicad: ["9.0", "10.0"]
     container:
-      image: kicad/kicad:10.0
+      image: kicad/kicad:${{ matrix.kicad }}
       options: --user root
     env:
       HOME: /root
@@ -35,5 +44,11 @@ jobs:
           python3 -m venv --system-site-packages /tmp/venv \
             || { apt-get update && apt-get install -y python3-venv && python3 -m venv --system-site-packages /tmp/venv; }
           /tmp/venv/bin/pip install -e '.[test]'
+      - name: Versions
+        run: |
+          kicad-cli version
+          /tmp/venv/bin/python --version
       - run: /tmp/venv/bin/pytest -q
-      - run: /tmp/venv/bin/hwd -C examples/usb-ldo check
+      # --strict: a warning (for example, rules that KiCad could not load) fails the job.
+      - name: Example dossier is clean
+        run: /tmp/venv/bin/hwd -C examples/usb-ldo check --strict
