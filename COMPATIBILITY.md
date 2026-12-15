@@ -17,8 +17,7 @@ Anything not listed is *untested*, not necessarily unsupported.
 - Python 3.10 or later.
 - For the KiCad checks: `kicad-cli` on the `PATH`, or its path in `HWD_KICAD_CLI`. Without it,
   `hwd check` skips the KiCad checks and says so.
-- KiCad 10 is tested in CI and by hand. KiCad 9 is in CI from the next release; see
-  [Not tested yet](#not-tested-yet).
+- KiCad 9 or 10. Both run in CI; so far KiCad 10 has also been tested by hand.
 
 ## Automated (CI)
 
@@ -28,6 +27,9 @@ Anything not listed is *untested*, not necessarily unsupported.
 |---|---|---|---|---|
 | `test` | GitHub `ubuntu-latest` | 3.10, 3.11, 3.12, 3.13, 3.14, 3.15 | — | Test suite; the example dossier with `hwd check --strict --no-kicad` |
 | `kicad` | `kicad/kicad` Docker image | the image's | 9.0, 10.0 | Test suite with `kicad-cli` (netlist export, rules loaded on the canary board); the example dossier with `hwd check --strict` |
+
+The image tags follow KiCad's patch releases, and each job prints the versions it got. On
+2026-12-15 they were KiCad 9.0.9 with Python 3.11.2, and KiCad 10.0.9 with Python 3.13.5.
 
 ## Manual
 
@@ -63,7 +65,8 @@ Whatever the agent, `hwd check` (locally and in CI) still reports any of those c
 
 ## Not tested yet
 
-- **KiCad 9.** Added to CI after 0.1.1. The README said "KiCad 9 or 10" before anyone ran it.
+- **KiCad 9 by hand.** Only the CI covers it. Up to 0.1.1, `hwd` could not verify design rules
+  with KiCad 9; fixed after 0.1.1.
 - **macOS and Windows.** No CI and no reports yet.
 - **EDA tools other than KiCad.** Version 0.1 has only a KiCad adapter.
 - **By hand: phase approvals, and the KiCad checks on a schematic with components.** Today only

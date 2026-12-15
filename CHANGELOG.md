@@ -19,6 +19,13 @@ anything may still change. Each version says what it was tested on; the full pic
 
 - CI also runs on Python 3.11, 3.14 and 3.15, and with KiCad 9 next to KiCad 10.
 
+### Fixed
+
+- **Design rules are verified with KiCad 9 too.** To check that KiCad really loads the generated
+  rules, `hwd` runs them on a small test board. That board was saved by KiCad 10, so KiCad 9 could
+  not open it, and `hwd check` only showed a warning. The board is now in KiCad 9 format, which
+  KiCad 10 also reads.
+
 ## [0.1.1] - 2026-12-15
 
 ### Changed
