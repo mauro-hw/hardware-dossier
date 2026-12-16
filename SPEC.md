@@ -25,13 +25,17 @@ my-board/
 ├── measurements/YYYY-MM-DD-title.md   bench sessions, YAML front matter
 ├── reviews/                     <phase>.lock.yaml (written by `hwd approve`) and review records
 ├── releases/                    one per fabrication run (v0.2)
-├── cad/<board>/                 the KiCad project; cad/lib/ for project libraries
+├── cad/                         the KiCad project (<board>.kicad_pro…); cad/lib/ for project libraries
 └── docs/                        free narrative (theory, notes), may contain generated blocks
 ```
 
 Any path can be moved with `paths:` in `dossier.yaml` (keys: `requirements`, `architecture`,
 `decisions`, `options`, `parts`, `dfm_profile`, `dfm_generated`, `measurements`, `reviews`,
 `releases`, `cad`, `docs`, `agents`). v0.1 handles one board per dossier.
+
+The KiCad project is `cad.project` in `dossier.yaml`. `hwd init` puts it directly in `cad/`
+(`cad/<board>.kicad_pro`); a subfolder (`cad/<board>/<board>.kicad_pro`) works as well. Without
+`cad.project`, `hwd` uses the only `.kicad_pro` in `cad/`, or else the only one in a subfolder of it.
 
 ```yaml
 # dossier.yaml
@@ -100,8 +104,8 @@ optional letter (`R6a`). `title` and `value` are part of the architecture contra
   `silk_text_height_min`, `silk_text_thickness_min`. The key names follow the spirit of
   CircuitData's capabilities; an importer is planned.
 
-`hwd render` writes `cad/<board>/<board>.kicad_dru` (KiCad reads custom rules only from the project
-folder), marked `# hwd:generated`. A rules file without that mark is never overwritten.
+`hwd render` writes `<board>.kicad_dru` next to the KiCad project (KiCad reads custom rules only
+from the project folder), marked `# hwd:generated`. A rules file without that mark is never overwritten.
 **KiCad ignores a rules file with a syntax error without any message**, and the DRC then passes
 without the rules; `hwd check` therefore loads the generated rules on a canary board together with
 a rule that must fire, and reports an error if it does not.

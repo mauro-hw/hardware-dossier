@@ -6,6 +6,7 @@ language: $lang
 board: $board
 cad:
   tool: kicad
-  project: cad/$board/$board.kicad_pro
+  # The KiCad project, directly in cad/ (cad/lib/ for project libraries). A subfolder works too.
+  project: cad/$board.kicad_pro
 # Override any standard path here, e.g. decisions: docs/adr
 paths: {}

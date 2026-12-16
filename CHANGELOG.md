@@ -8,6 +8,25 @@ anything may still change. Each version says what it was tested on; the full pic
 
 ## [Unreleased]
 
+### Changed
+
+- **`hwd init` leaves a dossier that passes `hwd check` straight away.** It fills the generated
+  blocks of the files it creates, so you no longer need `hwd render` first. Files that were already
+  there are still left as they are.
+- **`hwd init` also writes** a `README.md` with the phases and requirements blocks, a `.gitignore`
+  for KiCad's backups, locks and caches, and the `dfm/` and `docs/` folders. With `--ci github`, it
+  also writes a GitHub Actions workflow that runs `hwd check`, pinned to the `hwd` release that
+  created it.
+- **The KiCad project goes directly in `cad/`** (`cad/<board>.kicad_pro`) in new dossiers, without
+  a subfolder named after the board. Existing dossiers keep working: `cad.project` in
+  `dossier.yaml` still says where the project is, and a subfolder is still found when it is not set.
+  `hwd init` tells you where to create the project in KiCad.
+- **`hwd check` says where it looks for the KiCad project.** If there is one somewhere else in the
+  repository (KiCad may create it at the root), it is a warning that names it.
+- When KiCad cannot load the board used to verify the design rules, `hwd check` now says that the
+  rules could not be checked, instead of a message about the netlist.
+- `hwd diff` says so when no phase is approved yet, instead of printing nothing.
+
 ## [0.1.2] - 2026-12-15
 
 ### Added

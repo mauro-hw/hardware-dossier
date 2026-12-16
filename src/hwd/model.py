@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -197,8 +198,26 @@ class Dossier:
         cad = self.config.get("cad") or {}
         if cad.get("project"):
             return self.root / cad["project"]
-        found = sorted(self.path("cad").glob("*/*.kicad_pro")) if self.path("cad").is_dir() else []
+        cad_dir = self.path("cad")
+        if not cad_dir.is_dir():
+            return None
+        found = sorted(cad_dir.glob("*.kicad_pro")) or sorted(cad_dir.glob("*/*.kicad_pro"))
         return found[0] if len(found) == 1 else None
+
+    def kicad_projects_elsewhere(self, limit: int = 5) -> list[str]:
+        """KiCad projects anywhere in the dossier other than the one it uses (hidden folders skipped)."""
+        found = []
+        for dirpath, dirnames, filenames in os.walk(self.root):
+            dirnames[:] = sorted(n for n in dirnames if not n.startswith(".") and not n.endswith("-backups")
+                                 and n not in ("node_modules", "out"))
+            for name in sorted(filenames):
+                if name.endswith(".kicad_pro"):
+                    p = Path(dirpath) / name
+                    if p != self.cad_project:
+                        found.append(self.rel(p))
+                        if len(found) >= limit:
+                            return found
+        return found
 
     @property
     def cad_schematic(self) -> Path | None:

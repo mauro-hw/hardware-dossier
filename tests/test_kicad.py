@@ -41,7 +41,7 @@ def test_parse_netlist():
 @pytest.fixture
 def with_netlist(dossier, monkeypatch):
     state = {"xml": NETLIST}
-    sch = dossier / "cad/usb-ldo/usb-ldo.kicad_sch"
+    sch = dossier / "cad/usb-ldo.kicad_sch"
     sch.write_text("(kicad_sch)")
     monkeypatch.setattr(kicad, "cli", lambda: "kicad-cli")
     monkeypatch.setattr(kicad, "read_schematic", lambda path: kicad.parse_netlist(state["xml"]))

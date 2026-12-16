@@ -354,7 +354,7 @@ class Checker:
             try:
                 ok = kicad.verify_rules(current)
             except (kicad.KicadError, OSError) as exc:
-                self.add("warning", "kicad", "kicad_netlist_fail", rel, err=str(exc))
+                self.add("warning", "dfm", "dfm_unverified", rel, err=str(exc))
                 return
             if not ok:
                 self.add("error", "dfm", "dfm_invalid", rel, path=rel)
@@ -383,7 +383,15 @@ class Checker:
         net = self.load_netlist()
         if net is None:
             if self.netlist_error == "no_project":
-                self.add("info", "kicad", "kicad_no_project")
+                expected = d.rel(d.cad_project) if d.cad_project else None
+                elsewhere = d.kicad_projects_elsewhere()
+                if elsewhere:
+                    self.add("warning", "kicad", "kicad_project_elsewhere", expected=expected or "cad/",
+                             found=", ".join(elsewhere))
+                elif expected:
+                    self.add("info", "kicad", "kicad_no_project_at", path=expected)
+                else:
+                    self.add("info", "kicad", "kicad_no_project")
             elif self.netlist_error == "no_cli":
                 self.add("warning", "kicad", "kicad_missing")
             else:

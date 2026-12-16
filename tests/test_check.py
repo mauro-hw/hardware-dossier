@@ -56,3 +56,16 @@ def test_spanish_messages(dossier):
     edit(dossier / "dossier.yaml", "language: en", "language: es")
     edit(dossier / "architecture/architecture.yaml", "source: part:EX-LDO1#dropout", "source: R9")
     assert any("Referencia desconocida" in f.message for f in errors(dossier))
+
+
+def test_rules_that_kicad_cannot_check_say_so(dossier, monkeypatch):
+    # e.g. KiCad 9 could not open the canary board saved by KiCad 10: say that, not "netlist"
+    from hwd import kicad
+
+    def fail(_rules):
+        raise kicad.KicadError("Failed to load board")
+
+    monkeypatch.setattr(kicad, "cli", lambda: "kicad-cli")
+    monkeypatch.setattr(kicad, "verify_rules", fail)
+    found = [f for f in run_checks(Dossier(dossier)) if f.code == "dfm" and f.severity == "warning"]
+    assert [f.message for f in found] == ["Could not check that KiCad loads these rules: Failed to load board"]
