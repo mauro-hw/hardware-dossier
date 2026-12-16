@@ -13,10 +13,10 @@
 
 ```bash
 uv tool install git+https://github.com/mauro-hw/hardware-dossier   # or: pipx install …
-hwd init my-board --lang en --claude   # skeleton + Claude Code guard
-cd my-board
-hwd render                             # fill the generated blocks and KiCad rules
+hwd init my-board --claude --ci github # skeleton + Claude Code guard + CI workflow
+cd my-board                            # then create the KiCad project as cad/my-board.kicad_pro
 hwd check                              # formats, references, locks, KiCad
+hwd render                             # after changing the data: refill the generated blocks and rules
 hwd approve architecture --by "Your Name"   # people only: locks the contract
 ```
 
@@ -28,7 +28,8 @@ hwd approve architecture --by "Your Name"   # people only: locks the contract
 | `hwd diff [phase]` | Semantic diff of each approved phase since its approval. |
 | `hwd status` | Phases, open issues and counts. |
 | `hwd new decision "Title"` · `hwd new measurement "Title" --id M1` | Records from templates. |
-| `hwd init` · `hwd schema <kind>` · `hwd hook claude` | Skeleton, JSON Schemas, Claude Code guard. |
+| `hwd init [--lang en\|es] [--claude] [--ci github]` | Skeleton of a new dossier, ready for `hwd check`. Never overwrites a file. |
+| `hwd schema <kind>` · `hwd hook claude` | JSON Schemas, Claude Code guard. |
 
 The format is specified in [SPEC.md](SPEC.md); [`examples/usb-ldo`](examples/usb-ldo) is a
 small dossier with every file kind. KiCad checks need `kicad-cli` (KiCad 9 or 10). What has been
@@ -98,7 +99,7 @@ my-board/
 ├── measurements/         bench sessions that close contracts
 ├── reviews/              review records and phase locks, one per phase
 ├── releases/             one per fabrication run: what was built, and what changed
-├── cad/                  the EDA project itself (KiCad first)
+├── cad/                  the EDA project itself (KiCad first): cad/my-board.kicad_pro…
 └── docs/                 free narrative; any Markdown can hold blocks generated from the data
 ```
 

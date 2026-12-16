@@ -232,6 +232,9 @@ def approve(ctx: click.Context, phase: str, by: str, record: str | None, allow_o
 def diff_cmd(ctx: click.Context, phase: str | None) -> None:
     """Show what changed in each approved phase since its approval."""
     d = _open(ctx)
+    if not phase and not any(lock.read_lock(d, ph) for ph in lock.LOCKABLE):
+        click.echo(msg(d.lang, "no_phase_approved"))
+        return
     for ph in [phase] if phase else lock.LOCKABLE:
         lk = lock.read_lock(d, ph)
         if not lk:
@@ -316,7 +319,8 @@ def measurement(ctx: click.Context, title: str, mid: str, date: str | None) -> N
 @click.option("--board", help="Board name (default: project name).")
 @click.option("--lang", type=click.Choice(["en", "es"]), default="en")
 @click.option("--claude", is_flag=True, help="Also write .claude/settings.json with the agent guard.")
-def init(path: Path, project: str | None, board: str | None, lang: str, claude: bool) -> None:
+@click.option("--ci", type=click.Choice(["github"]), help="Also write a CI workflow that runs `hwd check`.")
+def init(path: Path, project: str | None, board: str | None, lang: str, claude: bool, ci: str | None) -> None:
     """Create the skeleton of a dossier (never overwrites a file)."""
     path = path.resolve()
     project = project or path.name
@@ -335,15 +339,22 @@ def init(path: Path, project: str | None, board: str | None, lang: str, claude: 
         "architecture/requirements.yaml": _template("requirements.yaml", **values),
         "architecture/architecture.yaml": _template("architecture.yaml", **values),
         "options/options.yaml": _template("options.yaml", **values),
+        "README.md": _template(_localized("README.md", lang), **values),
         "AGENTS.md": _template(_localized("AGENTS.md", lang)),
+        ".gitignore": _template("gitignore.txt"),
         "decisions/README.md": _template(_localized("decisions-README.md", lang)),
         "measurements/README.md": _template(_localized("measurements-README.md", lang)),
         "parts/.gitkeep": "",
         "reviews/.gitkeep": "",
-        f"cad/{board}/.gitkeep": "",
+        "dfm/.gitkeep": "",
+        "docs/.gitkeep": "",
+        "cad/.gitkeep": "",
     }
     if claude:
         files[".claude/settings.json"] = _template("claude-settings.json")
+    if ci == "github":
+        files[".github/workflows/dossier.yml"] = _template("ci-github.yml", version=__version__)
+    created = []
     for rel, text in files.items():
         target = path / rel
         if target.exists():
@@ -351,7 +362,17 @@ def init(path: Path, project: str | None, board: str | None, lang: str, claude: 
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
+        created.append(target.resolve())
         click.echo(msg(lang, "created", path=rel))
+    # Fill the generated blocks of the files just written, so that `hwd check` passes right away.
+    # Files that were already there are left as they are.
+    for p, (new, _, _) in render.stale_files(Dossier(path)).items():
+        if p.resolve() in created:
+            p.write_text(new, encoding="utf-8")
+    pro = Dossier(path).cad_project
+    if not (pro and pro.exists()):
+        rel_pro = f"cad/{board}.kicad_pro"
+        click.echo(msg(lang, "init_next_kicad", pro=rel_pro, board=board))
 
 
 # ---- schema / hook ----------------------------------------------------------

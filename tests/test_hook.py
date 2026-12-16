@@ -47,7 +47,7 @@ def test_generated_block_is_protected(dossier):
 
 
 def test_generated_rules_are_protected(dossier):
-    dru = dossier / "cad/usb-ldo/usb-ldo.kicad_dru"
+    dru = dossier / "cad/usb-ldo.kicad_dru"
     assert evaluate(payload(dossier, "Edit", file_path=str(dru), old_string="0.15mm", new_string="0.1mm", replace_all=True))
 
 

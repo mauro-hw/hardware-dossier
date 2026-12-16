@@ -1,0 +1,13 @@
+# KiCad: backups, autosave, locks and caches
+*-backups/
+*-bak
+*.bak
+*.bck
+\#auto_saved_files#
+_autosave-*
+*.lck
+fp-info-cache
+*.kicad_prl
+
+# Claude Code: personal local settings
+.claude/settings.local.json

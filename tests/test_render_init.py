@@ -37,7 +37,7 @@ def test_spanish_numbers_use_decimal_comma(dossier):
 
 
 def test_handwritten_rules_are_never_overwritten(dossier, run):
-    dru = dossier / "cad/usb-ldo/usb-ldo.kicad_dru"
+    dru = dossier / "cad/usb-ldo.kicad_dru"
     dru.write_text("(version 1)\n")
     res = run(dossier, "render")
     assert res.exit_code == 1
@@ -50,11 +50,65 @@ def test_init_creates_a_valid_dossier(tmp_path, run):
     assert res.exit_code == 0, res.output
     assert (target / "AGENTS.md").read_text().startswith("# AGENTS.md")
     assert '"hwd hook claude"' in (target / ".claude/settings.json").read_text()
-    assert run(target, "render").exit_code == 0
+    assert "*.kicad_prl" in (target / ".gitignore").read_text()
+    for folder in ("cad", "dfm", "docs", "parts", "reviews"):
+        assert (target / folder).is_dir(), folder
+    assert "| R1 |" in (target / "README.md").read_text()  # generated blocks already filled
+    assert "cad/new-board.kicad_pro" in res.output  # where to create the KiCad project
+    # valid straight away, without running `hwd render` first
     errors = [f for f in run_checks(Dossier(target), use_kicad=False) if f.severity == "error"]
     assert errors == []
+    assert run(target, "render", "--check").exit_code == 0
     again = run(tmp_path, "init", str(target))
     assert "Exists" in again.output or "Ya existe" in again.output
+
+
+def test_init_puts_the_kicad_project_directly_in_cad(tmp_path, run):
+    target = tmp_path / "board"
+    assert run(tmp_path, "init", str(target)).exit_code == 0
+    assert "project: cad/board.kicad_pro" in (target / "dossier.yaml").read_text()
+    for ext in ("kicad_pro", "kicad_sch", "kicad_pcb"):
+        (target / f"cad/board.{ext}").write_text("")
+    assert Dossier(target).cad_project == target / "cad/board.kicad_pro"
+    assert "Next:" not in run(tmp_path, "init", str(target)).output  # the project exists now
+
+
+def test_init_leaves_existing_files_alone(tmp_path, run):
+    target = tmp_path / "board"
+    target.mkdir()
+    readme = "# My board\n\n<!-- hwd:begin phases -->\nold\n<!-- hwd:end -->\n"
+    (target / "README.md").write_text(readme)
+    assert run(tmp_path, "init", str(target)).exit_code == 0
+    assert (target / "README.md").read_text() == readme
+
+
+def test_init_writes_a_github_workflow_pinned_to_this_version(tmp_path, run):
+    from hwd import __version__
+
+    target = tmp_path / "board"
+    assert run(tmp_path, "init", str(target), "--ci", "github").exit_code == 0
+    workflow = (target / ".github/workflows/dossier.yml").read_text()
+    assert f"HWD_REF: v{__version__}" in workflow
+    assert "archive/refs/tags/${HWD_REF}.tar.gz" in workflow
+    assert run(tmp_path, "init", str(tmp_path / "plain")).exit_code == 0
+    assert not (tmp_path / "plain/.github").exists()  # only with --ci
+
+
+def test_check_says_where_the_kicad_project_is_expected(tmp_path, run):
+    target = tmp_path / "board"
+    assert run(tmp_path, "init", str(target)).exit_code == 0
+    notes = [f for f in run_checks(Dossier(target)) if f.code == "kicad"]
+    assert any("cad/board.kicad_pro" in f.message and f.severity == "info" for f in notes)
+    (target / "board.kicad_pro").write_text("")  # KiCad created it at the repository root
+    found = [f for f in run_checks(Dossier(target)) if f.code == "kicad"]
+    assert [f.severity for f in found] == ["warning"]
+    assert "board.kicad_pro" in found[0].message and "cad/board.kicad_pro" in found[0].message
+
+
+def test_diff_without_any_approved_phase_says_so(dossier, run):
+    res = run(dossier, "diff")
+    assert res.exit_code == 0
+    assert "No phase is approved yet" in res.output
 
 
 def test_new_records(dossier, run):

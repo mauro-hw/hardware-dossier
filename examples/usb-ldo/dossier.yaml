@@ -6,5 +6,5 @@ language: en
 board: usb-ldo
 cad:
   tool: kicad
-  project: cad/usb-ldo/usb-ldo.kicad_pro
+  project: cad/usb-ldo.kicad_pro
 paths: {}

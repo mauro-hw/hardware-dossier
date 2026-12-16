@@ -88,7 +88,17 @@ MESSAGES: dict[str, tuple[str, str]] = {
                  "Sin perfil de fabricante ({path}): no se generan reglas de diseño."),
     # ---- KiCad -------------------------------------------------------------
     "kicad_missing": ("kicad-cli not found: KiCad checks skipped.", "No se encuentra kicad-cli: se omiten las comprobaciones de KiCad."),
-    "kicad_no_project": ("No KiCad project found: KiCad checks skipped.", "No se encuentra el proyecto KiCad: se omiten sus comprobaciones."),
+    "kicad_no_project": ("No KiCad project found (set cad.project in dossier.yaml): KiCad checks skipped.",
+                         "No se encuentra el proyecto KiCad (indícalo en cad.project de dossier.yaml): se omiten sus "
+                         "comprobaciones."),
+    "kicad_no_project_at": ("No KiCad project at {path} yet: KiCad checks skipped.",
+                            "Aún no hay proyecto KiCad en {path}: se omiten sus comprobaciones."),
+    "kicad_project_elsewhere": ("No KiCad project at {expected}, but there is {found}. Move it to {expected}, or set "
+                                "cad.project in dossier.yaml. KiCad checks skipped.",
+                                "No hay proyecto KiCad en {expected}, pero sí {found}. Muévelo a {expected} o indícalo "
+                                "en cad.project de dossier.yaml. Se omiten las comprobaciones de KiCad."),
+    "dfm_unverified": ("Could not check that KiCad loads these rules: {err}",
+                       "No se pudo comprobar que KiCad carga estas reglas: {err}"),
     "kicad_netlist_fail": ("Could not export the netlist: {err}", "No se pudo exportar la netlist: {err}"),
     "kicad_empty": ("The schematic has no components yet.", "El esquemático aún no tiene componentes."),
     "opt_no_parts": ("{opt}: state '{state}' but no parts listed.", "{opt}: estado «{state}» pero sin piezas en parts."),
@@ -132,8 +142,14 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "approved": ("Phase {phase} approved by {by}. Lock: {lock}. Review record: {record}.",
                  "Fase {phase} aprobada por {by}. Bloqueo: {lock}. Acta de revisión: {record}."),
     "no_changes": ("No changes since the approval.", "Sin cambios desde la aprobación."),
+    "no_phase_approved": ("No phase is approved yet: nothing to compare.",
+                          "Aún no hay ninguna fase aprobada: no hay nada que comparar."),
     "not_approved": ("Phase {phase} is not approved.", "La fase {phase} no está aprobada."),
     "created": ("Created {path}", "Creado {path}"),
+    "init_next_kicad": ("Next: create the KiCad project as {pro}. In KiCad: File → New Project, go into cad/, name it "
+                        "{board} and do not let KiCad create a new folder for it.",
+                        "Siguiente paso: crea el proyecto KiCad como {pro}. En KiCad: Archivo → Nuevo proyecto, entra en "
+                        "cad/, llámalo {board} y no dejes que KiCad cree una carpeta nueva para él."),
     "skipped_exists": ("Exists, left as is: {path}", "Ya existe, no se toca: {path}"),
     # ---- hook --------------------------------------------------------------
     "hook_locked": ("Blocked: this edit changes the {phase} contract approved by {by} on {date}:\n{diff}\n"

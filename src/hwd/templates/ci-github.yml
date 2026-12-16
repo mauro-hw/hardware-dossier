@@ -1,0 +1,34 @@
+name: Dossier
+
+# `hwd check` on every push and pull request: formats, references, generated content up to date,
+# approved phases unchanged and, with kicad-cli, options, MPN and ports against the schematic.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  # hwd version (https://github.com/mauro-hw/hardware-dossier): a release tag. To move to another
+  # version, change the tag here (and read hwd's CHANGELOG).
+  HWD_REF: v$version
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container:
+      image: kicad/kicad:10.0
+      options: --user root
+    env:
+      HOME: /root
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install hwd
+        run: |
+          python3 -m venv /tmp/hwd \
+            || { apt-get update && apt-get install -y python3-venv && python3 -m venv /tmp/hwd; }
+          /tmp/hwd/bin/pip install --quiet \
+            "https://github.com/mauro-hw/hardware-dossier/archive/refs/tags/$${HWD_REF}.tar.gz"
+
+      - name: hwd check
+        run: /tmp/hwd/bin/hwd check
