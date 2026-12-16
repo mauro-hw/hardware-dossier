@@ -323,6 +323,49 @@ REVIEW = _obj(
     ["phase", "date", "reviewers", "result"],
 )
 
+PERSON_ID = {"type": "string", "pattern": r"^[a-z0-9][a-z0-9._/-]*$"}
+SIGNATURE = _obj(
+    {
+        "role": {"enum": ["author", "reviewer", "owner"]},
+        "by": PERSON_ID,
+        "date": DATE,
+        "key": {"type": "string", "pattern": r"^SHA256:[A-Za-z0-9+/]+$"},
+        "signed": {"type": "object"},
+        "sig": TEXT,
+    },
+    ["role", "by", "date", "key", "signed", "sig"],
+)
+PEOPLE = _obj(
+    {
+        **HEADER,
+        "owners": {"type": "array", "items": PERSON_ID, "minItems": 1},
+        "policy": _obj({"self_review": {"type": "boolean"}}),
+        "people": {
+            "type": "array",
+            "minItems": 1,
+            "items": _obj(
+                {
+                    "id": PERSON_ID,
+                    "name": TEXT,
+                    "contact": TEXT,
+                    "keys": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": _obj({"key": TEXT, "since": DATE, "until": DATE, "note": TEXT}, ["key"]),
+                    },
+                },
+                ["id", "name", "keys"],
+            ),
+        },
+        "signature": SIGNATURE,
+    },
+    ["owners", "people"],
+)
+AUTHORS = _obj(
+    {"phase": {"enum": ["architecture", "schematic", "layout"]}, "signatures": {"type": "array", "items": SIGNATURE}},
+    ["phase", "signatures"],
+)
+
 LOCK = _obj(
     {
         "phase": {"enum": ["architecture", "schematic", "layout"]},
@@ -345,6 +388,7 @@ LOCK = _obj(
         },
         "snapshot": {"type": "object"},
         "history": {"type": "array"},
+        "signatures": {"type": "array", "items": SIGNATURE},
     },
     ["phase", "approved_by", "approved_on", "sha256", "snapshot"],
 )
@@ -360,6 +404,8 @@ SCHEMAS: dict[str, dict] = {
     "measurement": MEASUREMENT,
     "review": REVIEW,
     "lock": LOCK,
+    "people": PEOPLE,
+    "authors": AUTHORS,
 }
 
 

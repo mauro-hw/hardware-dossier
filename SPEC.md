@@ -15,6 +15,7 @@ my-board/
 ├── dossier.yaml                 project map (required)
 ├── README.md                    what it is, status (may contain generated blocks)
 ├── AGENTS.md                    rules for AI agents
+├── people.yaml                  who may sign, and the owners (optional: see §6, Signatures)
 ├── architecture/
 │   ├── requirements.yaml        requirements R1…Rn (required)
 │   └── architecture.yaml        blocks, ports, contracts, open issues, measurement plan (required)
@@ -23,7 +24,8 @@ my-board/
 ├── parts/<MPN>.yaml             part cards
 ├── dfm/fab-profile.yaml         fab capabilities → generated KiCad rules
 ├── measurements/YYYY-MM-DD-title.md   bench sessions, YAML front matter
-├── reviews/                     <phase>.lock.yaml (written by `hwd approve`) and review records
+├── reviews/                     <phase>.lock.yaml (written by `hwd approve`), <phase>.authors.yaml
+│                                (written by `hwd sign`) and review records
 ├── releases/                    one per fabrication run (v0.2)
 ├── cad/                         the KiCad project (<board>.kicad_pro…); cad/lib/ for project libraries
 └── docs/                        free narrative (theory, notes), may contain generated blocks
@@ -125,7 +127,8 @@ Markdown files with YAML front matter:
 ## 6. Phases and locks
 
 Phases: `architecture → schematic → layout`. A person closes a phase with
-`hwd approve <phase> --by <name>`, which:
+`hwd approve <phase> --by <name>` (with signatures, the reviewer runs `hwd approve <phase>`: see
+below), which:
 
 1. refuses to run inside an AI agent (`CLAUDECODE`, `CODEX_THREAD_ID`, `AI_AGENT`… set) or without
    an interactive terminal (stdin and stdout), and, before writing anything, shows what is about to
@@ -165,6 +168,60 @@ Approving the phase above again with the same contract (prose, a new review reco
 below, because the contract digest is the same. A phase approved before the one above it, or a lock
 written by hwd 0.1.0 that does not record it, is a warning.
 
+### Signatures
+
+Optional. A dossier uses signatures once it has `people.yaml` (`hwd people init`). Then a phase is
+closed by its author and its reviewer:
+
+1. The **author** runs `hwd sign <phase>`: this design is mine and ready for review. It signs the
+   digest of the phase snapshot and keeps the signature in `reviews/<phase>.authors.yaml`. Several
+   authors may sign the same design.
+2. The **reviewer** writes the review record and runs `hwd approve <phase>`. If the record does not
+   exist yet, `hwd approve` creates it and stops, because the record is what the reviewer signs.
+   `hwd approve` refuses unless an author signed exactly this design. It signs the snapshot digest,
+   the record's sha256 and the authors it reviewed, and writes the lock with the authors'
+   signatures and its own. `--by` is not needed: the key says who you are.
+
+A signature is an SSH signature (`ssh-keygen -Y sign`, namespace `hwd`) made with a key file
+protected by a passphrase, asked every time. `hwd` calls ssh-keygen with the private key file and
+without ssh-agent, and refuses keys without a passphrase. `hwd key new` creates one
+(`~/.ssh/hwd_ed25519`); `hwd key use <file>` uses one you have. The path is kept in
+`~/.config/hwd/config.yaml` (or `HWD_SIGNING_KEY`). Nothing else about the person is set up on the
+machine: `hwd` finds who you are by looking for your key in `people.yaml` (`hwd whoami`).
+
+```yaml
+owners: [mau]
+policy:
+  self_review: true     # may a reviewer approve a design they signed as author? (default: true)
+people:
+  - id: mau             # short, unique in the dossier; signatures name it
+    name: Mau
+    contact: …          # optional
+    keys:
+      - key: ssh-ed25519 AAAA…
+        since: 2026-12-16
+        until: 2027-06-30   # a retired key: signatures made while it was valid still verify
+signature: …            # an owner's, written by `hwd people`
+```
+
+The **owners** decide the policy and who may sign. One of them signs the list: `hwd people init`
+(you become its first owner), `hwd people add --id … --name … --key "ssh-ed25519 …"`, or
+`hwd people sign` after editing it by hand. The owner's key is the trust anchor, and each machine
+pins it, like `known_hosts`: `hwd key trust <fingerprint>`, or `HWD_TRUSTED_KEYS` in CI. Without a
+pin, `hwd check` can only warn, since someone could replace the list with their own.
+
+Each signature records the person's id, the key fingerprint, the date, the statement it signs
+(project, phase, digest…) and the signature. The date is the one on the signer's machine (there is
+no timestamp authority); git history shows when a signature arrived. `hwd check` verifies every signature against
+`people.yaml`, within the key's dates, and checks that it is for this phase of this project and
+this snapshot. With `people.yaml`, these are errors: a lock without valid author and reviewer
+signatures (a lock approved before the dossier used signatures, too: sign and approve it again),
+and a review record changed after it was signed. To retire a person, end their keys (`until`)
+instead of removing them: a removed key leaves its signatures unverifiable.
+
+Signatures guard against an approval nobody made (an agent or a script writing a lock) and against
+editing what was approved. They do not decide who should review: that is the owners' policy.
+
 ## 7. Generated blocks
 
 ```markdown
@@ -200,12 +257,15 @@ Errors make it exit with 1; `--strict` also fails on warnings; `--no-kicad` skip
 - generated blocks and rules are up to date; the rules load in KiCad;
 - with kicad-cli: options' refs and default population, part cards against the schematic's MPN and
   manufacturer, fitted components without MPN, board ports' refdes, blocks' sheets;
-- approved phases against their locks, and against the current approval of the phase above.
+- approved phases against their locks, and against the current approval of the phase above;
+- with `people.yaml`: its owner's signature (and that this machine trusts that owner's key), and
+  the author and reviewer signatures of every lock and `reviews/<phase>.authors.yaml`.
 
 ## 10. Agents
 
 `AGENTS.md` states the rules. For Claude Code, `hwd hook claude` is a PreToolUse hook
 (`hwd init --claude` writes it into `.claude/settings.json`). It simulates each Edit/Write/MultiEdit
 and denies it if the result changes an approved contract, a generated block or a generated rules
-file, or writes a lock; it denies `hwd approve` and shell writes to lock files. It fails open (an
+file, or writes a lock, `people.yaml` or `reviews/*.authors.yaml`; it denies `hwd approve`,
+`hwd sign`, `hwd people`, `hwd key new|use|trust` and shell writes to those files. It fails open (an
 internal error never blocks the agent): `hwd check` in CI is the backstop.

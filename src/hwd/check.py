@@ -9,9 +9,9 @@ from typing import Any, Iterable
 
 import jsonschema
 
-from . import dfm, kicad, lock, render
+from . import dfm, kicad, lock, render, sign
 from .i18n import label, msg
-from .model import Dossier, MdDoc, YamlDoc
+from .model import Dossier, MdDoc, YamlDoc, parse_yaml
 from .refs import RefIndex
 from .schemas import schema
 
@@ -81,7 +81,9 @@ class Checker:
         self.check_generated()
         self.check_dfm()
         self.check_kicad()
+        self.check_people()
         self.check_locks()
+        self.check_author_files()
         return self.findings
 
     # ---- schema -------------------------------------------------------------
@@ -460,6 +462,7 @@ class Checker:
             snap = lk.get("snapshot") or {}
             if lk.get("sha256") != lock.digest(snap):
                 self.add("error", "lock", "lock_corrupt", rel, path=rel)
+            self.check_lock_signatures(phase, lk, rel)
             self.check_upstream(phase, lk, rel)
             if phase == "schematic":
                 net = self.load_netlist() if self.use_kicad else None
@@ -487,6 +490,121 @@ class Checker:
         self.add(severity, "upstream", f"upstream_{kind}", rel, phase=label(self.L, f"phase.{phase}"),
                  phase_id=phase, up=label(self.L, f"phase.{info['up']}"), date=lk.get("approved_on"),
                  up_on=info.get("up_on"), up_by=info.get("up_by"))
+
+
+    # ---- signatures ---------------------------------------------------------------------
+    def check_people(self) -> None:
+        """people.yaml: valid, signed by one of its owners, and that owner's key trusted on this machine."""
+        d = self.d
+        self.people: dict | None = None
+        doc = d.yaml("people")
+        if not doc.exists:
+            return
+        if doc.error or not isinstance(doc.data, dict):
+            self.validate(doc, "people")
+            return
+        self.validate(doc, "people")
+        data = doc.data
+        self.people = data
+        if not sign.ssh_keygen():
+            self.add("warning", "signature", "signatures_unverified", doc.rel)
+            self.people = None
+            return
+        ids = [p.get("id") for p in sign.persons(data)]
+        for o in sign.owners(data):
+            if o not in ids:
+                self.add("error", "signature", "people_owner_missing", doc.rel, id=o)
+        e = data.get("signature")
+        if not isinstance(e, dict):
+            self.add("error", "signature", "people_unsigned", doc.rel)
+            return
+        why = sign.check_entry(data, e)
+        st = e.get("signed") or {}
+        if why:
+            self.add("error", "signature", "signature_invalid", doc.rel, role=e.get("role"), by=e.get("by"),
+                     why=label(self.L, f"sigwhy.{why}"))
+        elif e.get("role") != "owner" or e.get("by") not in sign.owners(data):
+            self.add("error", "signature", "people_not_owner", doc.rel, by=e.get("by"))
+        elif {k: st.get(k) for k in ("kind", "project", "sha256")} != sign.people_statement(d.config.get("project"), data):
+            self.add("error", "signature", "people_changed", doc.rel, by=e.get("by"), date=e.get("date"))
+        else:
+            fp = e.get("key")
+            pinned = sign.pinned_keys()
+            if fp in pinned or fp == sign.own_fingerprint():
+                return
+            if pinned:
+                self.add("error", "signature", "people_owner_untrusted", doc.rel, by=e.get("by"), fp=fp)
+            else:
+                self.add("warning", "signature", "people_owner_not_pinned", doc.rel, by=e.get("by"), fp=fp)
+
+    def _signature_ok(self, e: Any, rel: str, kind: str, phase: str, digest: str | None) -> bool:
+        why = sign.check_entry(self.people, e)
+        if why:
+            role, by = (e.get("role"), e.get("by")) if isinstance(e, dict) else ("?", "?")
+            self.add("error", "signature", "signature_invalid", rel, role=role, by=by, why=label(self.L, f"sigwhy.{why}"))
+            return False
+        st = e["signed"]
+        if (st.get("kind") != kind or st.get("phase") != phase or st.get("project") != self.d.config.get("project")
+                or (digest is not None and st.get("sha256") != digest)):
+            self.add("error", "signature", "signature_other", rel, role=e.get("role"), by=e.get("by"), phase=phase)
+            return False
+        return True
+
+    def check_lock_signatures(self, phase: str, lk: dict, rel: str) -> None:
+        """With people.yaml, a lock stands only with valid signatures: its authors' and its reviewer's."""
+        sigs = [e for e in lk.get("signatures") or []]
+        if self.people is None:
+            if sigs and not self.d.yaml("people").exists:
+                self.add("error", "signature", "signatures_without_people", rel, people=self.d.yaml("people").rel)
+            return
+        if not sigs:
+            self.add("error", "signature", "lock_unsigned", rel, phase=phase)
+            return
+        digest = lk.get("sha256")
+        authors = [e for e in sigs if isinstance(e, dict) and e.get("role") == "author"]
+        reviewers = [e for e in sigs if isinstance(e, dict) and e.get("role") == "reviewer"]
+        good_authors = [e for e in authors if self._signature_ok(e, rel, sign.AUTHOR_KIND, phase, digest)]
+        if not authors:
+            self.add("error", "signature", "lock_no_author", rel, phase=phase)
+        if len(reviewers) != 1:
+            self.add("error", "signature", "lock_no_reviewer", rel, phase=phase)
+            return
+        r = reviewers[0]
+        if not self._signature_ok(r, rel, sign.REVIEW_KIND, phase, digest):
+            return
+        st = r["signed"]
+        if r.get("by") != lk.get("approved_by") or st.get("record") != lk.get("record"):
+            self.add("error", "signature", "signature_other", rel, role="reviewer", by=r.get("by"), phase=phase)
+            return
+        if sorted(st.get("authors") or []) != sorted({e.get("by") for e in good_authors}):
+            self.add("error", "signature", "lock_authors_differ", rel, by=r.get("by"))
+        record = self.d.root / st["record"] if st.get("record") else None
+        if record and sign.file_sha256(record) != st.get("record_sha256"):
+            self.add("error", "signature", "record_changed", rel, record=st.get("record"), by=r.get("by"),
+                     date=r.get("date"))
+        if r.get("by") in (st.get("authors") or []) and not sign.self_review_allowed(self.people):
+            self.add("warning", "signature", "self_reviewed", rel, by=r.get("by"), phase=phase)
+
+    def check_author_files(self) -> None:
+        """reviews/<phase>.authors.yaml: every author signature in it verifies."""
+        d = self.d
+        for phase in lock.LOCKABLE:
+            path = d.authors_path(phase)
+            if not path.exists():
+                continue
+            rel = d.rel(path)
+            try:
+                data = parse_yaml(path.read_text(encoding="utf-8"))
+            except Exception as exc:  # noqa: BLE001 - report any parse error as a finding
+                self.add("error", "yaml", "yaml_error", rel, err=str(exc))
+                continue
+            self._validate_data(data, "authors", rel, base_line=1)
+            if self.people is None:
+                if not d.yaml("people").exists:
+                    self.add("error", "signature", "signatures_without_people", rel, people=d.yaml("people").rel)
+                continue
+            for e in (data or {}).get("signatures") or []:
+                self._signature_ok(e, rel, sign.AUTHOR_KIND, phase, None)
 
 
 def run_checks(d: Dossier, use_kicad: bool = True) -> list[Finding]:
