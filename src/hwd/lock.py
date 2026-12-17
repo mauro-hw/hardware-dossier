@@ -12,10 +12,10 @@ import os
 from pathlib import Path
 from typing import Any
 
-import yaml
 
 from . import __version__, kicad
 from .model import Dossier, sha256_bytes
+from .sign import dump
 
 PHASES = ("architecture", "schematic", "layout")
 LOCKABLE = ("architecture", "schematic")
@@ -226,12 +226,14 @@ def upstream_status(d: Dossier, phase: str, lk: dict) -> tuple[str, dict] | None
     return None
 
 
-def write_lock(d: Dossier, phase: str, by: str, record: str | None, snap: dict, today: str) -> Path:
+def write_lock(d: Dossier, phase: str, by: str, record: str | None, snap: dict, today: str,
+               signatures: list[dict] | None = None) -> Path:
     path = d.lock_path(phase)
     previous = read_lock(d, phase)
     history = list((previous or {}).get("history") or [])
     if previous:
-        history.append({k: previous.get(k) for k in ("approved_by", "approved_on", "record", "sha256")})
+        history.append({k: previous.get(k) for k in ("approved_by", "approved_on", "record", "sha256", "signatures")
+                        if k in previous})
     data = {
         "phase": phase,
         "approved_by": by,
@@ -243,12 +245,14 @@ def write_lock(d: Dossier, phase: str, by: str, record: str | None, snap: dict, 
     }
     if phase in UPSTREAM:
         data["upstream"] = upstream_ref(d, phase)
+    if signatures:
+        data["signatures"] = signatures
     data |= {"history": history, "snapshot": snap}
     path.parent.mkdir(parents=True, exist_ok=True)
     header = (
         "# Phase lock written by `hwd approve`. Do not edit: `hwd check` compares the design against it.\n"
     )
-    path.write_text(header + yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=100), encoding="utf-8")
+    path.write_text(header + dump(data), encoding="utf-8")
     return path
 
 

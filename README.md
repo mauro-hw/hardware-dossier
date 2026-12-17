@@ -24,7 +24,9 @@ hwd approve architecture --by "Your Name"   # people only: locks the contract
 |---|---|
 | `hwd check [--strict] [--no-kicad] [--format json]` | Verifies the dossier (see [SPEC.md](SPEC.md) §9). Exit 1 on errors. |
 | `hwd render [--check]` | Rewrites the generated blocks in Markdown and the `.kicad_dru` from the fab profile. |
-| `hwd approve <phase> --by NAME` | Locks a phase's contract, after you confirm it at a terminal. Refuses inside an AI agent. |
+| `hwd approve <phase> --by NAME` | Locks a phase's contract, after you confirm it at a terminal. Refuses inside an AI agent. With signatures, the reviewer runs it and signs. |
+| `hwd sign <phase>` | With signatures: the author signs the phase's design as ready for review. |
+| `hwd people init\|add\|sign` · `hwd key new\|use\|show\|trust` · `hwd whoami` | Signatures: who may sign in this dossier, your signing key, and who you are ([SPEC.md](SPEC.md) §6). |
 | `hwd diff [phase]` | Semantic diff of each approved phase since its approval. |
 | `hwd status` | Phases, open issues and counts. |
 | `hwd new decision "Title"` · `hwd new measurement "Title" --id M1` | Records from templates. |
@@ -129,7 +131,8 @@ my-board/
   A contract without a way to verify it is only a wish.
 - **`reviews/`** — A record for each phase review (architecture, schematic,
   layout): who reviewed, what was found, what was accepted; and the lock that
-  `hwd approve` writes, so `hwd check` can tell what changed since.
+  `hwd approve` writes, so `hwd check` can tell what changed since. Optionally signed:
+  the author signs the design with an SSH key, and the reviewer signs the review.
 - **`releases/`** — In hardware, the version that matters is the one that gets
   fabricated. Each release records what was built, with which rules and options,
   and why it differs from the previous one.

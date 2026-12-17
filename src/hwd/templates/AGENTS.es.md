@@ -15,7 +15,8 @@ el diseño avanza por fases (arquitectura → esquemático → layout) y cada fa
 
 ## Nunca
 
-- **No ejecutes `hwd approve`** ni edites `reviews/*.lock.yaml`: aprobar una fase es cosa de personas.
+- **No ejecutes `hwd approve`, `hwd sign`, `hwd people` ni `hwd key`**, ni edites `reviews/*.lock.yaml`,
+  `reviews/*.authors.yaml` ni `people.yaml`: aprobar y firmar es cosa de personas.
 - **No cambies el contrato de una fase aprobada** (requisitos, puertos, contratos, conexiones; y en el
   esquemático: piezas, valores, MPN, montaje y conexiones). Escribe la propuesta como decisión y
   pide que la apliquen y vuelvan a aprobar la fase. `hwd check` enseña la diferencia.

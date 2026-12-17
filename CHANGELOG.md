@@ -8,6 +8,23 @@ anything may still change. Each version says what it was tested on; the full pic
 
 ## [Unreleased]
 
+### Added
+
+- **Signatures** (optional; see SPEC §6). A dossier with a `people.yaml` lists who may sign, by a
+  short id and their SSH public keys, and its owners, who decide the policy and sign the list.
+  Then a phase is closed by two signatures. The author runs `hwd sign <phase>` ("this design is
+  mine and ready for review"). The reviewer writes the review record and runs `hwd approve
+  <phase>`, which refuses unless an author signed exactly this design, and signs the design, the
+  record and the authors it reviewed. Signatures use `ssh-keygen -Y` with a key file protected by a
+  passphrase, asked every time: no ssh-agent, and keys without a passphrase are refused.
+- `hwd check` verifies every signature, and that `people.yaml` is signed by an owner whose key this
+  machine trusts (`hwd key trust <fingerprint>`, or `HWD_TRUSTED_KEYS` in CI). With `people.yaml`,
+  a lock without valid signatures, and a review record changed after it was signed, are errors.
+- New commands: `hwd sign`, `hwd people init|add|sign`, `hwd key new|use|show|trust`, and
+  `hwd whoami`, which finds who you are in the dossier from your key.
+- The Claude Code guard also denies `hwd sign`, `hwd people`, `hwd key new|use|trust`, and writes
+  to `people.yaml` and `reviews/*.authors.yaml`. `AGENTS.md` says so.
+
 ### Changed
 
 - **`hwd init` leaves a dossier that passes `hwd check` straight away.** It fills the generated

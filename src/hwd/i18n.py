@@ -120,10 +120,12 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "render_clean": ("All generated content is up to date.", "Todo el contenido generado está al día."),
     "agent_refused": ("Approving a phase is for people: run `hwd approve` from your own terminal, outside the AI agent.",
                       "Aprobar una fase es cosa de personas: ejecuta `hwd approve` desde tu terminal, fuera del agente de IA."),
-    "approve_no_terminal": ("`hwd approve` needs a person at an interactive terminal, and there is none here (AI agents run "
-                            "commands without one). Run it yourself in a terminal.",
-                            "`hwd approve` necesita una persona en una terminal interactiva, y aquí no la hay (los agentes "
-                            "de IA ejecutan los comandos sin terminal). Ejecútalo tú en una terminal."),
+    "agent_refused_cmd": ("Approving and signing are for people: run `hwd {cmd}` from your own terminal, outside the AI agent.",
+                          "Aprobar y firmar es cosa de personas: ejecuta `hwd {cmd}` desde tu terminal, fuera del agente de IA."),
+    "no_terminal": ("`hwd {cmd}` needs a person at an interactive terminal, and there is none here (AI agents run "
+                    "commands without one). Run it yourself in a terminal.",
+                    "`hwd {cmd}` necesita una persona en una terminal interactiva, y aquí no la hay (los agentes "
+                    "de IA ejecutan los comandos sin terminal). Ejecútalo tú en una terminal."),
     "approve_summary": ("You are about to approve the {phase} phase as {by}.",
                         "Vas a aprobar la fase {phase} como {by}."),
     "approve_first": ("This is its first approval.", "Es su primera aprobación."),
@@ -142,6 +144,139 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "approved": ("Phase {phase} approved by {by}. Lock: {lock}. Review record: {record}.",
                  "Fase {phase} aprobada por {by}. Bloqueo: {lock}. Acta de revisión: {record}."),
     "no_changes": ("No changes since the approval.", "Sin cambios desde la aprobación."),
+    # ---- signatures
+    "no_signing_key": ("No signing key on this machine: create one with `hwd key new`, or use one you have with "
+                       "`hwd key use <file>`.",
+                       "No hay clave de firma en esta máquina: crea una con `hwd key new`, o usa una que tengas con "
+                       "`hwd key use <archivo>`."),
+    "key_error": ("Signing key {file}: {err}", "Clave de firma {file}: {err}"),
+    "key_no_passphrase": ("The key {file} has no passphrase, and hwd signs only with keys protected by one. "
+                          "Add one with `ssh-keygen -p -f {file}`.",
+                          "La clave {file} no tiene frase de paso, y hwd solo firma con claves protegidas con una. "
+                          "Pónsela con `ssh-keygen -p -f {file}`."),
+    "key_exists": ("{file} already exists: use it with `hwd key use {file}`.",
+                   "{file} ya existe: úsala con `hwd key use {file}`."),
+    "key_ready": ("Signing with {file} ({fp}).", "Firmas con {file} ({fp})."),
+    "key_trusted": ("This machine now trusts the owner key {fp}.", "Esta máquina confía ahora en la clave de owner {fp}."),
+    "bad_fingerprint": ("'{fp}' is not a key fingerprint (SHA256:…).", "«{fp}» no es una huella de clave (SHA256:…)."),
+    "not_in_people": ("Your key ({fp}) is not in {people}. Send your public key (`hwd key show`) to an owner of the "
+                      "dossier so they add you.",
+                      "Tu clave ({fp}) no está en {people}. Envía tu clave pública (`hwd key show`) a un owner del "
+                      "dossier para que te añada."),
+    "sign_failed": ("Not signed: {err}", "No se ha firmado: {err}"),
+    "sign_needs_people": ("This dossier has no {people}: set up signatures first with `hwd people init`.",
+                          "Este dossier no tiene {people}: prepara las firmas primero con `hwd people init`."),
+    "sign_errors": ("Cannot sign with errors. Fix them first (`hwd check`).",
+                    "No se puede firmar con errores. Corrígelos primero (`hwd check`)."),
+    "sign_summary": ("You are about to sign the {phase} phase as its author, {by}: this design is yours and ready "
+                     "for review.",
+                     "Vas a firmar la fase {phase} como su autor, {by}: este diseño es tuyo y está listo para "
+                     "revisar."),
+    "sign_now": ("ssh-keygen asks for the passphrase of your key ({fp}).",
+                 "ssh-keygen te pide la frase de paso de tu clave ({fp})."),
+    "signed_author": ("Signed: {by} is an author of this design of the {phase} phase ({file}). A reviewer closes the "
+                      "phase with `hwd approve {phase}`.",
+                      "Firmado: {by} es autor de este diseño de la fase {phase} ({file}). Un revisor cierra la "
+                      "fase con `hwd approve {phase}`."),
+    "approve_needs_by": ("Say who approves with --by \"Your Name\", or set up signatures with `hwd people init`.",
+                         "Indica quién aprueba con --by \"Tu Nombre\", o prepara las firmas con `hwd people init`."),
+    "approve_by_mismatch": ("Your key is {me}'s in people.yaml, not {by}'s.",
+                            "Tu clave es la de {me} en people.yaml, no la de {by}."),
+    "approve_no_author": ("No author has signed this design of the {phase} phase: its author signs it first with "
+                          "`hwd sign {phase}` (again, if it changed after they signed).",
+                          "Ningún autor ha firmado este diseño de la fase {phase}: su autor lo firma primero con "
+                          "`hwd sign {phase}` (otra vez, si cambió después de firmarlo)."),
+    "approve_self_review": ("{by} is an author of this design, and this dossier does not allow reviewing your own "
+                            "work (self_review: false in people.yaml).",
+                            "{by} es autor de este diseño, y este dossier no permite revisar tu propio trabajo "
+                            "(self_review: false en people.yaml)."),
+    "approve_write_record": ("Created the review record {record}. Write your review there (it is what you sign), "
+                             "then run `hwd approve {phase}` again.",
+                             "Creada el acta de revisión {record}. Escribe ahí tu revisión (es lo que firmas) y "
+                             "vuelve a ejecutar `hwd approve {phase}`."),
+    "approve_summary_signed": ("You are about to approve the {phase} phase as its reviewer, {by}. Signed by its "
+                               "authors: {authors}.",
+                               "Vas a aprobar la fase {phase} como su revisor, {by}. Firmada por sus autores: "
+                               "{authors}."),
+    "approve_sign_now": ("Your signature covers this design and the review record {record}. ssh-keygen asks for the "
+                         "passphrase of your key ({fp}).",
+                         "Tu firma cubre este diseño y el acta de revisión {record}. ssh-keygen te pide la frase "
+                         "de paso de tu clave ({fp})."),
+    "people_exists": ("{people} already exists: add people with `hwd people add`, or edit it and have an owner sign "
+                      "it again with `hwd people sign`.",
+                      "{people} ya existe: añade personas con `hwd people add`, o edítalo y que un owner lo firme "
+                      "otra vez con `hwd people sign`."),
+    "bad_person_id": ("'{id}' is not a valid id: lowercase letters, digits and . _ - /, e.g. mau.",
+                      "«{id}» no es un id válido: minúsculas, números y . _ - /, p. ej. mau."),
+    "people_created": ("Created {people}: {id} is its owner and first person. Commit it. Others trust it by pinning "
+                       "your key: `hwd key trust {fp}` on their machine, and HWD_TRUSTED_KEYS={fp} in CI.",
+                       "Creado {people}: {id} es su owner y primera persona. Haz commit. Los demás confían en él "
+                       "fijando tu clave: `hwd key trust {fp}` en su máquina, y HWD_TRUSTED_KEYS={fp} en el CI."),
+    "people_not_owner_me": ("Your key ({fp}) is not an owner's in people.yaml: only an owner signs it.",
+                            "Tu clave ({fp}) no es de un owner en people.yaml: solo un owner lo firma."),
+    "people_signed": ("{people} signed by {id}.", "{people} firmado por {id}."),
+    "people_added": ("Added {id} to {people}, signed by {by}.", "Añadido {id} a {people}, firmado por {by}."),
+    "person_exists": ("{id} is already in people.yaml.", "{id} ya está en people.yaml."),
+    "key_in_use": ("That key is already {id}'s in people.yaml.", "Esa clave ya es de {id} en people.yaml."),
+    "whoami_key": ("Key: {file} ({fp}), passphrase: {protected}.", "Clave: {file} ({fp}), frase de paso: {protected}."),
+    "whoami_no_people": ("This dossier does not use signatures ({people} does not exist).",
+                         "Este dossier no usa firmas (no existe {people})."),
+    "whoami_person": ("In this dossier you are {id} ({name}), {role}.", "En este dossier eres {id} ({name}), {role}."),
+    "whoami_not_listed": ("Your key is not in {people}.", "Tu clave no está en {people}."),
+    "whoami_trusted": ("Owner keys this machine trusts: {keys}.", "Claves de owner en las que confía esta máquina: {keys}."),
+    "signatures_unverified": ("ssh-keygen was not found: signatures are not checked.",
+                              "No se encuentra ssh-keygen: no se comprueban las firmas."),
+    "people_owner_missing": ("Owner {id} is not in the people list.", "El owner {id} no está en la lista de personas."),
+    "people_unsigned": ("people.yaml is not signed: an owner signs it with `hwd people sign`.",
+                        "people.yaml no está firmado: un owner lo firma con `hwd people sign`."),
+    "signature_invalid": ("The {role} signature of {by} is not valid: {why}.",
+                          "La firma de {role} de {by} no es válida: {why}."),
+    "people_not_owner": ("people.yaml is signed by {by}, who is not one of its owners.",
+                         "people.yaml lo firma {by}, que no es uno de sus owners."),
+    "people_changed": ("people.yaml changed after {by} signed it on {date}: an owner signs it again with "
+                       "`hwd people sign`.",
+                       "people.yaml cambió después de que {by} lo firmara el {date}: un owner lo firma otra vez con "
+                       "`hwd people sign`."),
+    "people_owner_untrusted": ("people.yaml is signed by {by} with a key this machine does not trust ({fp}). If the "
+                               "owner or their key changed, check it with them and run `hwd key trust {fp}` (in CI, "
+                               "add it to HWD_TRUSTED_KEYS).",
+                               "people.yaml lo firma {by} con una clave en la que esta máquina no confía ({fp}). Si "
+                               "cambió el owner o su clave, compruébalo con esa persona y ejecuta `hwd key trust {fp}` "
+                               "(en el CI, añádela a HWD_TRUSTED_KEYS)."),
+    "people_owner_not_pinned": ("This machine does not trust any owner key yet, so a replaced people.yaml would go "
+                                "unnoticed. Check {fp} with {by} and run `hwd key trust {fp}` (in CI, set "
+                                "HWD_TRUSTED_KEYS).",
+                                "Esta máquina aún no confía en ninguna clave de owner, así que no notaría un "
+                                "people.yaml sustituido. Comprueba {fp} con {by} y ejecuta `hwd key trust {fp}` (en "
+                                "el CI, define HWD_TRUSTED_KEYS)."),
+    "signature_other": ("The {role} signature of {by} is for something else, not for this lock of the {phase} phase.",
+                        "La firma de {role} de {by} es de otra cosa, no de este bloqueo de la fase {phase}."),
+    "signatures_without_people": ("Signatures, but no {people} to check them against.",
+                                  "Hay firmas, pero no hay {people} con el que comprobarlas."),
+    "lock_unsigned": ("The {phase} phase was approved without signatures, but this dossier uses them: its author "
+                      "signs it (`hwd sign {phase}`) and a reviewer approves it again.",
+                      "La fase {phase} se aprobó sin firmas, pero este dossier las usa: su autor la firma "
+                      "(`hwd sign {phase}`) y un revisor la aprueba otra vez."),
+    "lock_no_author": ("No author signature in this lock of the {phase} phase.",
+                       "No hay firma de autor en este bloqueo de la fase {phase}."),
+    "lock_no_reviewer": ("This lock of the {phase} phase needs exactly one reviewer signature.",
+                         "Este bloqueo de la fase {phase} necesita exactamente una firma de revisor."),
+    "lock_authors_differ": ("The authors that {by} signed as reviewed are not the authors whose signatures are in "
+                            "the lock.",
+                            "Los autores que {by} firmó como revisados no son los autores cuyas firmas están en el "
+                            "bloqueo."),
+    "record_changed": ("The review record {record} changed after {by} signed it on {date}: restore it from git, or "
+                       "approve the phase again.",
+                       "El acta de revisión {record} cambió después de que {by} la firmara el {date}: recupérala "
+                       "de git, o aprueba la fase otra vez."),
+    "self_reviewed": ("{by} reviewed their own design of the {phase} phase, which people.yaml no longer allows "
+                      "(self_review: false).",
+                      "{by} revisó su propio diseño de la fase {phase}, y people.yaml ya no lo permite "
+                      "(self_review: false)."),
+    "hook_signature_file": ("Blocked: {file} holds signatures. Only `hwd` writes it, run by a person "
+                            "(`hwd sign`, `hwd approve`, `hwd people`).",
+                            "Bloqueado: {file} contiene firmas. Solo lo escribe `hwd`, ejecutado por una persona "
+                            "(`hwd sign`, `hwd approve`, `hwd people`)."),
     "no_phase_approved": ("No phase is approved yet: nothing to compare.",
                           "Aún no hay ninguna fase aprobada: no hay nada que comparar."),
     "not_approved": ("Phase {phase} is not approved.", "La fase {phase} no está aprobada."),
@@ -218,6 +353,15 @@ LABELS: dict[str, tuple[str, str]] = {
     "board_ports": ("Board ports", "Puertos de la placa"),
     "planned": ("planned", "planificada"),
     "none": ("none", "ninguna"),
+    "yes": ("yes", "sí"),
+    "no": ("no", "no"),
+    "owner": ("owner", "owner"),
+    "person": ("person", "persona"),
+    "sigwhy.malformed": ("incomplete entry", "entrada incompleta"),
+    "sigwhy.mismatch": ("its fields differ from what was signed", "sus campos no coinciden con lo firmado"),
+    "sigwhy.unknown_key": ("the key is not that person's in people.yaml", "la clave no es de esa persona en people.yaml"),
+    "sigwhy.bad_signature": ("it does not verify: changed after signing, or made outside the key's dates",
+                             "no se verifica: cambió después de firmarse, o se hizo fuera de las fechas de la clave"),
     # enums
     "origin.requirement": ("requirement", "requisito"),
     "origin.datasheet": ("datasheet", "datasheet"),

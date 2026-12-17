@@ -15,7 +15,8 @@ through phases (architecture → schematic → layout) and a person closes each 
 
 ## Never
 
-- **Do not run `hwd approve`** or edit `reviews/*.lock.yaml`: approving a phase is for people.
+- **Do not run `hwd approve`, `hwd sign`, `hwd people` or `hwd key`**, and do not edit `reviews/*.lock.yaml`,
+  `reviews/*.authors.yaml` or `people.yaml`: approving and signing are for people.
 - **Do not change the contract of an approved phase** (requirements, ports, contracts, connections; and
   in the schematic: parts, values, MPN, population and connectivity). Write the proposal as a decision
   and ask a person to apply it and re-approve the phase. `hwd check` shows the difference.

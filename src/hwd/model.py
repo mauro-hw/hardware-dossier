@@ -29,6 +29,7 @@ LAYOUT: dict[str, str] = {
     "cad": "cad",
     "docs": "docs",
     "agents": "AGENTS.md",
+    "people": "people.yaml",
 }
 
 # Folders never scanned for Markdown with generated blocks.
@@ -284,6 +285,9 @@ class Dossier:
 
     def lock_path(self, phase: str) -> Path:
         return self.path("reviews") / f"{phase}.lock.yaml"
+
+    def authors_path(self, phase: str) -> Path:
+        return self.path("reviews") / f"{phase}.authors.yaml"
 
     def markdown_files(self) -> list[Path]:
         out = []
