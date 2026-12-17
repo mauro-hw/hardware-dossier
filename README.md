@@ -25,6 +25,7 @@ hwd approve architecture --by "Your Name"   # people only: locks the contract
 | `hwd check [--strict] [--no-kicad] [--format json]` | Verifies the dossier (see [SPEC.md](SPEC.md) §9). Exit 1 on errors. |
 | `hwd render [--check]` | Rewrites the generated blocks in Markdown and the `.kicad_dru` from the fab profile. |
 | `hwd approve <phase> --by NAME` | Locks a phase's contract, after you confirm it at a terminal. Refuses inside an AI agent. With signatures, the reviewer runs it and signs. |
+| `hwd sheets [--dry-run]` | Draws the architecture as the root sheet of the KiCad schematic: a sheet per block, pins and nets. Then only adds what is missing. |
 | `hwd sign <phase>` | With signatures: the author signs the phase's design as ready for review. |
 | `hwd people init\|add\|sign` · `hwd key new\|use\|show\|trust` · `hwd whoami` | Signatures: who may sign in this dossier, your signing key, and who you are ([SPEC.md](SPEC.md) §6). |
 | `hwd diff [phase]` | Semantic diff of each approved phase since its approval. |

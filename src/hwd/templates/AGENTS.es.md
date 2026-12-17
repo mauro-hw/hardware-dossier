@@ -10,6 +10,8 @@ el diseño avanza por fases (arquitectura → esquemático → layout) y cada fa
 - Cada número que propongas en un contrato lleva `origin: proposed` y su cuenta en `derivation`.
 - Cada dato de un datasheet va a `parts/<MPN>.yaml` con página y condiciones. Si no lo has
   comprobado contra el PDF, `verified: false`.
+- Para ver la arquitectura en KiCad, `hwd sheets` la dibuja como hoja raíz: una hoja por bloque, con
+  sus puertos y redes. Cada bloque se dibuja dentro de su hoja.
 - Decisiones con alternativas: `hwd new decision "Título"` (estado `proposed`). Medidas de banco:
   `hwd new measurement "Título" --id M1`.
 
