@@ -12,7 +12,7 @@ from string import Template
 
 import click
 
-from . import __version__, dfm, hook, kicad, lock, render, sign
+from . import __version__, dfm, hook, kicad, lock, render, sheets, sign
 from .check import run_checks
 from .i18n import label, msg
 from .model import CONFIG_FILE, Dossier, parse_yaml
@@ -622,6 +622,54 @@ def whoami(ctx: click.Context) -> None:
         click.echo(msg(L, "whoami_not_listed", people=people_doc.rel))
     trusted = sorted(sign.pinned_keys())
     click.echo(msg(L, "whoami_trusted", keys=", ".join(trusted) if trusted else label(L, "none")))
+
+
+@main.command(name="sheets")
+@click.option("--dry-run", is_flag=True, help="Show what would change, and write nothing.")
+@click.pass_context
+def sheets_cmd(ctx: click.Context, dry_run: bool) -> None:
+    """Draw the architecture's block diagram in the root sheet of the KiCad schematic (adds what is missing)."""
+    d = _open(ctx)
+    L = d.lang
+    try:
+        p = sheets.plan(d)
+    except sheets.SheetsError as exc:
+        if str(exc) == "no_root":
+            click.echo(msg(L, "sheets_no_project"), err=True)
+        else:
+            click.echo(msg(L, "sheets_unreadable", err=str(exc)), err=True)
+        sys.exit(2)
+    busy = sheets.locked(list(p.writes))
+    if busy and not dry_run:
+        click.echo(msg(L, "sheets_open_in_kicad", files=", ".join(d.rel(f) for f in busy)), err=True)
+        sys.exit(1)
+    root = d.rel(p.root)
+    for name in p.added_sheets:
+        click.echo(msg(L, "sheets_added", sheet=name, root=root))
+    for sheet, pin in p.added_pins:
+        click.echo(msg(L, "sheets_pin_added", sheet=sheet, pin=pin))
+    for f in p.created:
+        click.echo(msg(L, "sheets_file_created", file=d.rel(f)))
+    for f, name in p.child_labels:
+        click.echo(msg(L, "sheets_label_added", file=d.rel(f), label=name))
+    for name in p.extra_sheets:
+        click.echo(msg(L, "sheets_extra_sheet", sheet=name))
+    for sheet, pin in p.extra_pins:
+        click.echo(msg(L, "sheets_extra_pin", sheet=sheet, pin=pin))
+    for sheet, have, want in p.other_file:
+        click.echo(msg(L, "sheets_other_file", sheet=sheet, have=have, want=want))
+    if p.skipped:
+        click.echo(msg(L, "sheets_skipped", refs=", ".join(p.skipped)))
+    for names in p.conflicts:
+        click.echo(msg(L, "sheets_conflict", names=", ".join(names), used=names[0]))
+    if not p.changes:
+        click.echo(msg(L, "sheets_nothing"))
+        return
+    if dry_run:
+        click.echo(msg(L, "sheets_dry_run"))
+        return
+    sheets.apply(p)
+    click.echo(msg(L, "sheets_done", root=root))
 
 
 @main.command(name="diff")

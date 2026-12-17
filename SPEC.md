@@ -71,6 +71,34 @@ optional letter (`R6a`). `title` and `value` are part of the architecture contra
 - `open_issues`: `{id: ISSUE-<n>, title, detail?, options?, blocks?, decision: <n>|null}`. `null` is open.
 - `measurements_planned`: `{id: M<n>, what, closes: [refs]}`.
 
+### In the schematic
+
+`hwd sheets` draws the architecture as the root sheet of a hierarchical KiCad schematic, so it can be
+read next to the design:
+
+- one hierarchical sheet per block, named after the block (or its `sheet`), with its own file
+  `cad/<block>.kicad_sch`. Each instance gets its own sheet (`if_channel_I`, `if_channel_Q`), and
+  they all share the block's file;
+- one `external_ports` sheet for the board's connectors (`board_ports`). Its pins are the nets
+  that cross the board's edge, which is also where their protection and filtering go;
+- a sheet pin per port, named like the port in capitals: `in` → input, `out` → output,
+  `inout` → bidirectional, `power` → passive. Inputs and power go on the left, outputs on the right;
+- on each pin, a short wire and a label with the net name. The name comes from the connection's or
+  the port's `net`, from the connector pin, or else from whoever drives the net (`CHAN_I_OUT`).
+  Labels with the same name are the same net in KiCad, so the root sheet connects the blocks as
+  `connections` and the ports' `from`/`to` say. `[x]` pairs instances (I with I, Q with Q).
+
+A new sheet file holds a hierarchical label for each port, and nothing else: the block is drawn
+there. Sheets are laid out from left to right following the signal: whoever drives a net sits to
+the left of whoever reads it.
+
+After the first run, `hwd sheets` only adds what is missing: a new block, port or connector net.
+It never moves or deletes what a person changed in KiCad; a sheet only grows to fit a new pin.
+What the architecture no longer has is reported, and is left in place. A reference to a whole block
+or connector (`board_ports.usb`, `audio_out[x]`) names no pin, so it is reported and not drawn.
+`hwd sheets` refuses while a file it would change is open in KiCad, and `--dry-run` shows what it
+would do. Files are written in KiCad 9's format, which KiCad 9 and 10 open.
+
 ### Contract items
 
 ```yaml
@@ -257,6 +285,8 @@ Errors make it exit with 1; `--strict` also fails on warnings; `--no-kicad` skip
 - generated blocks and rules are up to date; the rules load in KiCad;
 - with kicad-cli: options' refs and default population, part cards against the schematic's MPN and
   manufacturer, fitted components without MPN, board ports' refdes, blocks' sheets;
+- when the root schematic draws the architecture (`hwd sheets`): its sheets and pins that are not
+  blocks or ports (warning), and what the architecture added since (note);
 - approved phases against their locks, and against the current approval of the phase above;
 - with `people.yaml`: its owner's signature (and that this machine trusts that owner's key), and
   the author and reviewer signatures of every lock and `reviews/<phase>.authors.yaml`.

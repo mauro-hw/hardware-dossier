@@ -10,6 +10,8 @@ through phases (architecture → schematic → layout) and a person closes each 
 - Every number you propose in a contract carries `origin: proposed` and its working in `derivation`.
 - Every datasheet value goes to `parts/<MPN>.yaml` with page and conditions. If you have not checked it
   against the PDF, `verified: false`.
+- To see the architecture in KiCad, `hwd sheets` draws it as the root sheet: a sheet per block, with its
+  ports and nets. Draw each block inside its own sheet.
 - Decisions with alternatives: `hwd new decision "Title"` (status `proposed`). Bench measurements:
   `hwd new measurement "Title" --id M1`.
 

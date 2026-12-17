@@ -10,6 +10,12 @@ anything may still change. Each version says what it was tested on; the full pic
 
 ### Added
 
+- **`hwd sheets`** draws the architecture as the root sheet of a hierarchical KiCad schematic (see
+  SPEC §3). It draws a sheet per block (per instance), an `external_ports` sheet for the connectors,
+  a sheet pin per port, and a label with the net on each pin, so the blocks connect as the
+  architecture says. It creates each sheet's file with a hierarchical label per port. After that it
+  only adds what is missing, and never moves or deletes what was changed in KiCad. `hwd check`
+  reports sheets and pins that are not in the architecture, and what the architecture added since.
 - **Signatures** (optional; see SPEC §6). A dossier with a `people.yaml` lists who may sign, by a
   short id and their SSH public keys, and its owners, who decide the policy and sign the list.
   Then a phase is closed by two signatures. The author runs `hwd sign <phase>` ("this design is

@@ -9,7 +9,7 @@ from typing import Any, Iterable
 
 import jsonschema
 
-from . import dfm, kicad, lock, render, sign
+from . import dfm, kicad, lock, render, sheets, sign
 from .i18n import label, msg
 from .model import Dossier, MdDoc, YamlDoc, parse_yaml
 from .refs import RefIndex
@@ -81,6 +81,7 @@ class Checker:
         self.check_generated()
         self.check_dfm()
         self.check_kicad()
+        self.check_sheets()
         self.check_people()
         self.check_locks()
         self.check_author_files()
@@ -491,6 +492,25 @@ class Checker:
                  phase_id=phase, up=label(self.L, f"phase.{info['up']}"), date=lk.get("approved_on"),
                  up_on=info.get("up_on"), up_by=info.get("up_by"))
 
+
+    # ---- architecture sheets -----------------------------------------------------------------
+    def check_sheets(self) -> None:
+        """When the root schematic draws the architecture (`hwd sheets`), compare it with the architecture."""
+        try:
+            p = sheets.plan(self.d)
+        except (sheets.SheetsError, OSError, ValueError):
+            return
+        drawn = {s for s in p.existing if s in p.wanted}
+        if not drawn:
+            return  # the root does not draw the architecture: nothing to compare
+        rel = self.d.rel(p.root)
+        for name in p.extra_sheets:
+            self.add("warning", "sheets", "sheet_not_in_architecture", rel, sheet=name)
+        for sheet, pin in p.extra_pins:
+            self.add("warning", "sheets", "sheet_pin_not_a_port", rel, sheet=sheet, pin=pin)
+        missing = p.added_sheets + [f"{s}.{pin}" for s, pin in p.added_pins]
+        if missing:
+            self.add("info", "sheets", "sheets_missing", rel, what=", ".join(missing))
 
     # ---- signatures ---------------------------------------------------------------------
     def check_people(self) -> None:
